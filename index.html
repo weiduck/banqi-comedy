@@ -437,7 +437,7 @@
                     <ul class="list-disc pl-5 space-y-1">
                         <li><b>👀 偷瞄一眼：</b>不限次數，點選一顆未翻開的棋子偷看 2.5 秒（不耗回合）。</li>
                         <li><b>⏪ 手滑悔棋：</b>不限次數，回到上一個回合。</li>
-                        <li><b>🔮 讀心術：</b>不限次數，偷看阿棋伯心裡想走哪一步：紫框是他要動的棋，紅框是他要去的地方（如果你這步不擋，他就會這樣走）。</li>
+                        <li><b>🔮 讀心術：</b>不限次數，偷看阿棋伯心裡想走哪一步：紫框是他要動的棋，紅框是他要去的地方（你不擋、不逃，他就一定這樣走）。</li>
                     </ul>
                 </div>
             </div>
@@ -764,6 +764,7 @@
             history: [],
             aiThinking: false,
             mindRead: null,
+            aiPromise: null,
             aiSeed: Math.random(),
             gameOver: false
         };
@@ -858,6 +859,7 @@
         // 7. 遊戲初始化與核心規則判定
         function initGame() {
             state.mindRead = null;
+            state.aiPromise = null;
             state.aiSeed = Math.random();
             if (state.peekTimer) {
                 clearTimeout(state.peekTimer);
@@ -1734,7 +1736,7 @@
                 setDialogue('你正在連吃，先決定要不要繼續吃，再來讀心！', '🔮');
                 return;
             }
-            const plan = planAIMove();
+            const plan = keptPromise() || planAIMove();
             SoundFX.playSilly();
             if (!plan) {
                 state.mindRead = null;
@@ -1742,6 +1744,14 @@
                 renderAll();
                 return;
             }
+            if (plan.action === 'flip') {
+                plan.toId = state.board[plan.r][plan.c].id;
+            } else {
+                plan.meId = state.board[plan.fromR][plan.fromC].id;
+                const t = state.board[plan.toR][plan.toC];
+                plan.toId = t ? t.id : null;
+            }
+            state.aiPromise = plan;
             const name = p => p ? `${p.color === 'red' ? '紅' : '黑'}${p.type}` : '';
             let text;
             if (plan.action === 'flip') {
@@ -1759,7 +1769,7 @@
                     text = `阿棋伯心裡想：「我要把${name(me)}走到紅框那一格。」`;
                 }
             }
-            setDialogue('🔮 ' + text + '（紫框＝他要動的棋，紅框＝他要去的地方）', '🔮');
+            setDialogue('🔮 ' + text + '（紫框＝他要動的棋，紅框＝他要去的地方。你不擋、不逃，他就一定這樣走！）', '🔮');
             renderAll();
         }
 
@@ -1779,7 +1789,9 @@
             if (state.gameOver) return;
             state.aiThinking = false;
             state.mindRead = null;
-            const best = planAIMove();
+            const promised = keptPromise();
+            state.aiPromise = null;
+            const best = promised || planAIMove();
             if (!best) {
                 triggerGameOver(1, '阿棋伯已經無棋可走啦！');
                 return;
@@ -1792,6 +1804,23 @@
             } else {
                 executeMoveOrCapture(best.fromR, best.fromC, best.toR, best.toC, best.action);
             }
+        }
+
+        // 讀心術說到做到：孩子沒擋、沒逃，就照讀到的那一步走
+        function keptPromise() {
+            const pr = state.aiPromise;
+            if (!pr) return null;
+            const b = state.board;
+            if (pr.action === 'flip') {
+                const p = b[pr.r][pr.c];
+                return (p && !p.flipped && p.id === pr.toId) ? pr : null;
+            }
+            const me = b[pr.fromR][pr.fromC];
+            const target = b[pr.toR][pr.toC];
+            if (!me || me.id !== pr.meId) return null;                 // 他的棋被吃掉或換了
+            if ((target ? target.id : null) !== pr.toId) return null;  // 目標逃走了，或有棋擋在那裡
+            const ok = getValidMoves(pr.fromR, pr.fromC).some(m => m.r === pr.toR && m.c === pr.toC && m.type === pr.action);
+            return ok ? pr : null;                                     // 炮的砲架被拿走之類，就重想
         }
 
         // 算出阿棋伯在目前盤面會走的那一步（不動盤面）
@@ -2158,6 +2187,7 @@
         function performUndo() {
             if (state.gameOver || state.aiThinking || state.history.length === 0) return;
             state.mindRead = null;
+            state.aiPromise = null;
 
             const snap = state.history.pop();
             state.board = snap.board;

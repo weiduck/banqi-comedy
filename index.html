@@ -107,6 +107,12 @@
             box-shadow: inset 0 0 0 3px #10b981 !important;
         }
 
+        /* 讀心術：阿棋伯想走的棋 */
+        .cell-mind-from { animation: mindFrom 0.8s infinite; }
+        .cell-mind-to { animation: mindTo 0.8s infinite; }
+        @keyframes mindFrom { 0%,100% { box-shadow: inset 0 0 0 3px #a855f7; } 50% { box-shadow: inset 0 0 0 6px #7e22ce; } }
+        @keyframes mindTo { 0%,100% { box-shadow: inset 0 0 0 3px #ef4444; } 50% { box-shadow: inset 0 0 0 6px #b91c1c; } }
+
         /* 教學模式：提示要點的格子 */
         .cell-tut-hint { animation: tutHint 0.9s infinite; }
         @keyframes tutHint {
@@ -372,7 +378,7 @@
                 ⏪ 手滑悔棋
             </button>
             <button id="skill-taunt" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 text-white text-xs sm:text-sm font-black border-b-2 border-orange-800 flex items-center gap-1.5">
-                💬 聊兩句
+                🔮 讀心術
             </button>
             <button id="skill-surrender" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-slate-500 to-slate-700 text-white text-xs sm:text-sm font-black border-b-2 border-slate-900 flex items-center gap-1.5">
                 🏳️ 認輸
@@ -431,7 +437,7 @@
                     <ul class="list-disc pl-5 space-y-1">
                         <li><b>👀 偷瞄一眼：</b>不限次數，點選一顆未翻開的棋子偷看 2.5 秒（不耗回合）。</li>
                         <li><b>⏪ 手滑悔棋：</b>不限次數，回到上一個回合。</li>
-                        <li><b>💬 聊兩句：</b>隨時跟阿棋伯聊天，看看他怎麼回！</li>
+                        <li><b>🔮 讀心術：</b>不限次數，偷看阿棋伯心裡想走哪一步：紫框是他要動的棋，紅框是他要去的地方（如果你這步不擋，他就會這樣走）。</li>
                     </ul>
                 </div>
             </div>
@@ -757,6 +763,8 @@
             peekTimer: null,
             history: [],
             aiThinking: false,
+            mindRead: null,
+            aiSeed: Math.random(),
             gameOver: false
         };
 
@@ -849,6 +857,8 @@
 
         // 7. 遊戲初始化與核心規則判定
         function initGame() {
+            state.mindRead = null;
+            state.aiSeed = Math.random();
             if (state.peekTimer) {
                 clearTimeout(state.peekTimer);
                 state.peekTimer = null;
@@ -1678,6 +1688,7 @@
 
         // 回合結束與勝負檢查
         function endTurn() {
+            state.mindRead = null;
             state.chainPiece = null;
             state.chainCount = 0;
             if (state.mode === 'tutorial') { tutAfterAction(); return; }
@@ -1712,11 +1723,79 @@
             }
         }
 
+        // 讀心術：偷看阿棋伯下一步想怎麼走
+        function readMind() {
+            if (state.gameOver || state.aiThinking) return;
+            if (state.mode !== 'ai') {
+                setDialogue('讀心術只能讀電腦阿棋伯的心喔！雙人對戰時，要自己猜朋友在想什麼。', '🔮');
+                return;
+            }
+            if (state.chainPiece) {
+                setDialogue('你正在連吃，先決定要不要繼續吃，再來讀心！', '🔮');
+                return;
+            }
+            const plan = planAIMove();
+            SoundFX.playSilly();
+            if (!plan) {
+                state.mindRead = null;
+                setDialogue('阿棋伯心裡一片空白……他好像沒有棋可以走了！', '🔮');
+                renderAll();
+                return;
+            }
+            const name = p => p ? `${p.color === 'red' ? '紅' : '黑'}${p.type}` : '';
+            let text;
+            if (plan.action === 'flip') {
+                state.mindRead = { to: [plan.r, plan.c] };
+                text = '阿棋伯心裡想：「我要翻紅框那張牌，看看是什麼！」';
+            } else {
+                const me = state.board[plan.fromR][plan.fromC];
+                const target = state.board[plan.toR][plan.toC];
+                state.mindRead = { from: [plan.fromR, plan.fromC], to: [plan.toR, plan.toC] };
+                if (plan.action === 'capture') {
+                    text = `阿棋伯心裡想：「我要用${name(me)}吃掉你的${name(target)}！」快想辦法保護它！`;
+                } else if (plan.action === 'blind-capture') {
+                    text = `阿棋伯心裡想：「我要用${name(me)}賭一把，去吃紅框那張還沒翻的牌！」`;
+                } else {
+                    text = `阿棋伯心裡想：「我要把${name(me)}走到紅框那一格。」`;
+                }
+            }
+            setDialogue('🔮 ' + text + '（紫框＝他要動的棋，紅框＝他要去的地方）', '🔮');
+            renderAll();
+        }
+
         // 8. 嘴砲 AI「阿棋伯」思考引擎
+        // 固定的「隨機」：同一個盤面算出來一樣，讀心術預測才會準
+        function aiNoise(r, c, k) {
+            let h = 2166136261;
+            const key = state.aiSeed + '|' + boardSig() + '|' + r + ',' + c + ',' + k;
+            for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+            return ((h >>> 0) % 10000) / 10000;
+        }
+        function boardSig() {
+            return state.board.map(row => row.map(p => p ? (p.flipped ? p.color[0] + p.type : '?') : '.').join('')).join('/');
+        }
+
         function runAITurn() {
             if (state.gameOver) return;
             state.aiThinking = false;
+            state.mindRead = null;
+            const best = planAIMove();
+            if (!best) {
+                triggerGameOver(1, '阿棋伯已經無棋可走啦！');
+                return;
+            }
+            if (best.action === 'flip') {
+                executeFlip(best.r, best.c);
+            } else if (best.action === 'blind-capture') {
+                setDialogue(pickRandom(COMEDY_LINES.aiBlind), '🎲');
+                executeBlindCapture(best.fromR, best.fromC, best.toR, best.toC);
+            } else {
+                executeMoveOrCapture(best.fromR, best.fromC, best.toR, best.toC, best.action);
+            }
+        }
 
+        // 算出阿棋伯在目前盤面會走的那一步（不動盤面）
+        function planAIMove() {
             const aiColor = state.playerColors[2];
             const enemyColor = state.playerColors[1];
             const candidates = [];
@@ -1728,7 +1807,7 @@
 
                     // 選項 A：翻開暗棋
                     if (!p.flipped) {
-                        let score = 15 + Math.random() * 8;
+                        let score = 15 + aiNoise(r, c, 1) * 8;
                         const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
                         for (const [dr, dc] of dirs) {
                             const nr = r + dr;
@@ -1757,14 +1836,14 @@
                             } else if (m.type === 'blind-capture') {
                                 // 暗吃評估：炮盲轟零風險超賺，大子偶爾敢賭，小子盡量別送頭
                                 if (p.rank === 2) {
-                                    score = 32 + Math.random() * 10;
+                                    score = 32 + aiNoise(r, c, 2 + m.r * 8 + m.c) * 10;
                                 } else if (p.rank >= 6) {
-                                    score = 20 + Math.random() * 10;
+                                    score = 20 + aiNoise(r, c, 3 + m.r * 8 + m.c) * 10;
                                 } else {
-                                    score = 4 + Math.random() * 8;
+                                    score = 4 + aiNoise(r, c, 4 + m.r * 8 + m.c) * 8;
                                 }
                             } else {
-                                score = 6 + Math.random() * 6;
+                                score = 6 + aiNoise(r, c, 5 + m.r * 8 + m.c) * 6;
                                 if (isCellEndangered(r, c, p, enemyColor)) {
                                     score += p.rank * 12;
                                 }
@@ -1790,22 +1869,9 @@
                 }
             }
 
-            if (candidates.length === 0) {
-                triggerGameOver(1, '阿棋伯已經無棋可走啦！');
-                return;
-            }
-
+            if (candidates.length === 0) return null;
             candidates.sort((a, b) => b.score - a.score);
-            const best = candidates[0];
-
-            if (best.action === 'flip') {
-                executeFlip(best.r, best.c);
-            } else if (best.action === 'blind-capture') {
-                setDialogue(pickRandom(COMEDY_LINES.aiBlind), '🎲');
-                executeBlindCapture(best.fromR, best.fromC, best.toR, best.toC);
-            } else {
-                executeMoveOrCapture(best.fromR, best.fromC, best.toR, best.toC, best.action);
-            }
+            return candidates[0];
         }
 
         // AI 連吃決策：評估是否要繼續連殺（含暗吃），或見好就收
@@ -1926,6 +1992,12 @@
                         ) {
                             cell.classList.add('cell-last-move');
                         }
+                    }
+
+                    if (state.mindRead) {
+                        const mr = state.mindRead;
+                        if (mr.from && mr.from[0] === r && mr.from[1] === c) cell.classList.add('cell-mind-from');
+                        if (mr.to && mr.to[0] === r && mr.to[1] === c) cell.classList.add('cell-mind-to');
                     }
 
                     if (state.mode === 'tutorial' && tutHintCells().some(([hr, hc]) => hr === r && hc === c)) {
@@ -2085,6 +2157,7 @@
         // 10. 技能與按鈕事件綁定
         function performUndo() {
             if (state.gameOver || state.aiThinking || state.history.length === 0) return;
+            state.mindRead = null;
 
             const snap = state.history.pop();
             state.board = snap.board;
@@ -2176,11 +2249,7 @@
 
             btnUndo.addEventListener('click', performUndo);
 
-            btnTaunt.addEventListener('click', () => {
-                const t = pickRandom(COMEDY_LINES.playerTaunts);
-                SoundFX.playSilly();
-                setDialogue(`${t.p}  阿棋伯：${t.ai}`, t.face);
-            });
+            btnTaunt.addEventListener('click', readMind);
 
             btnSurrender.addEventListener('click', () => {
                 if (state.gameOver || state.aiThinking) return;

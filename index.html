@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=1024, user-scalable=no">
-    <title>搞笑暗棋大作戰 - 嘴砲盲棋</title>
+    <title>搞笑暗棋大作戰</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tone.js for Comedy Sound Effects -->
@@ -245,14 +245,14 @@
                     <h1 class="text-lg sm:text-2xl font-black text-amber-950 tracking-tight leading-tight">
                         搞笑暗棋大作戰
                     </h1>
-                    <p class="text-xs font-bold text-amber-700">社畜逆襲・連吃暴走・暗吃賭命</p>
+                    <p class="text-xs font-bold text-amber-700">小兵逆轉・連吃大放送・暗吃碰運氣</p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <!-- 模式切換 -->
                 <button id="btn-mode" class="game-btn px-3 py-1.5 rounded-xl bg-indigo-500 text-white text-xs sm:text-sm font-bold border-b-2 border-indigo-700">
-                    🤖 模式：打嘴砲AI
+                    🤖 模式：跟電腦下
                 </button>
                 <!-- 音效開關 -->
                 <button id="btn-sound" class="game-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs sm:text-sm font-bold border-b-2 border-amber-600">
@@ -278,14 +278,14 @@
             <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-2 mb-1">
                     <span id="opponent-name" class="text-xs sm:text-sm font-black text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full">
-                        嘴砲AI「阿棋伯」
+                        電腦「阿棋伯」
                     </span>
                     <span id="turn-badge" class="text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-emerald-600 text-white shadow-sm">
                         輪到你翻牌！
                     </span>
                 </div>
                 <div class="relative bg-amber-50 border-2 border-amber-300 rounded-xl px-3 py-2 text-sm sm:text-base font-bold text-slate-800 leading-snug">
-                    <span id="chat-bubble">「來喔來喔！第一張翻下去決定生死，輸的請喝珍奶！」</span>
+                    <span id="chat-bubble">「來喔來喔！第一張翻下去，看誰手氣好！」</span>
                 </div>
             </div>
         </section>
@@ -309,7 +309,7 @@
                 <div class="flex items-center gap-2">
                     <span id="p2-color-dot" class="w-4 h-4 rounded-full bg-slate-300 border-2 border-slate-500 shrink-0"></span>
                     <div>
-                        <div id="p2-label" class="text-xs sm:text-sm font-black text-slate-800">嘴砲AI (未分陣營)</div>
+                        <div id="p2-label" class="text-xs sm:text-sm font-black text-slate-800">阿棋伯 (未分陣營)</div>
                         <div id="p2-sub" class="text-[11px] font-bold text-slate-500">剩餘 16 子</div>
                     </div>
                 </div>
@@ -326,7 +326,7 @@
             <div class="flex items-center gap-2">
                 <span class="text-xl sm:text-2xl animate-bounce">🔥</span>
                 <div class="text-xs sm:text-sm font-black leading-tight">
-                    <span id="chain-banner-text">連吃暴走中！可以繼續吃紅框敵人！</span>
+                    <span id="chain-banner-text">連吃中！可以繼續吃紅框的對手棋子！</span>
                 </div>
             </div>
             <button id="btn-stop-chain" class="game-btn px-3 py-1.5 rounded-xl bg-white text-rose-600 text-xs sm:text-sm font-black border-b-2 border-rose-200 shrink-0">
@@ -352,19 +352,19 @@
                 ⏪ 手滑悔棋 <span id="undo-count" class="bg-black/25 px-1.5 py-0.5 rounded-md text-xs">2</span>
             </button>
             <button id="skill-taunt" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 text-white text-xs sm:text-sm font-black border-b-2 border-orange-800 flex items-center gap-1.5">
-                📢 瘋狂嘴砲
+                💬 聊兩句
             </button>
             <button id="skill-surrender" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-slate-500 to-slate-700 text-white text-xs sm:text-sm font-black border-b-2 border-slate-900 flex items-center gap-1.5">
-                🏳️ 舉白旗
+                🏳️ 認輸
             </button>
         </section>
 
         <!-- 陣亡便當區 (被吃掉的棋子記錄) -->
         <section class="flex-1 min-w-0 bg-white/85 rounded-2xl px-3 py-2 shadow border border-amber-900/15 flex flex-col justify-center gap-1.5">
-            <div class="flex items-center gap-2"><div class="w-[150px] shrink-0 text-xs font-black text-red-700 flex items-center gap-1">🍱 紅方陣亡便當區 (<span id="dead-red-count">0</span>)</div>
+            <div class="flex items-center gap-2"><div class="w-[150px] shrink-0 text-xs font-black text-red-700 flex items-center gap-1">🪑 紅方休息區 (<span id="dead-red-count">0</span>)</div>
                 <div id="dead-red" class="flex-1 flex flex-nowrap overflow-hidden gap-0.5 h-[32px] items-center bg-red-50/70 rounded-xl p-1.5 border border-red-200/70"></div>
             </div>
-            <div class="flex items-center gap-2"><div class="w-[150px] shrink-0 text-xs font-black text-slate-800 flex items-center gap-1">🍱 黑方陣亡便當區 (<span id="dead-black-count">0</span>)</div>
+            <div class="flex items-center gap-2"><div class="w-[150px] shrink-0 text-xs font-black text-slate-800 flex items-center gap-1">🪑 黑方休息區 (<span id="dead-black-count">0</span>)</div>
                 <div id="dead-black" class="flex-1 flex flex-nowrap overflow-hidden gap-0.5 h-[32px] items-center bg-slate-100/80 rounded-xl p-1.5 border border-slate-300/70"></div>
             </div>
         </section>
@@ -380,7 +380,7 @@
     <div id="modal-rules" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-4 border-amber-500 max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-3">
-                <h2 class="text-xl font-black text-amber-900">📖 搞笑暗棋生存指南</h2>
+                <h2 class="text-xl font-black text-amber-900">📖 搞笑暗棋玩法說明</h2>
                 <button id="close-rules" class="w-8 h-8 rounded-full bg-amber-100 text-amber-900 font-black hover:bg-amber-200">✕</button>
             </div>
             <div class="space-y-3 text-sm text-slate-700 font-medium leading-relaxed">
@@ -391,23 +391,23 @@
                 <div class="bg-rose-50 p-3 rounded-2xl border border-rose-200">
                     <div class="font-black text-rose-800 mb-1">🔥 四大必知特殊規則</div>
                     <ul class="list-disc pl-5 space-y-1">
-                        <li><b>社畜逆襲：</b>「兵/卒」可以吃掉「帥/將」，但「帥/將」<b>不能</b>吃「兵/卒」！</li>
-                        <li><b>隔山打牛：</b>「炮/包」吃子必須隔著<b>剛好一顆</b>棋子（不管翻開沒），而且<b>不分大小通通都能轟</b>！平常走路則是一次一格。</li>
-                        <li><b>連吃暴走：</b>吃掉敵人後，如果同一顆棋子在新位置還能繼續吃子（含暗吃），就可以一路<b>連殺</b>，或點擊「見好就收」結束回合！</li>
-                        <li><b>暗吃賭命（紫框🎲）：</b>選中我方棋子後，點擊紫框內的<b>未翻開暗棋</b>可直接盲吃（炮也能隔山暗轟）！翻開若是可吃的敵棋直接收編並可連吃；若是自己人則單純翻開結束回合；若撞到更強敵棋則會<b>踢到鐵板直接送頭</b>！（想普通翻牌請先取消選取棋子）</li>
+                        <li><b>小兵逆轉：</b>「兵/卒」可以吃掉「帥/將」，但「帥/將」<b>不能</b>吃「兵/卒」！</li>
+                        <li><b>隔山打牛：</b>「炮/包」吃子必須隔著<b>剛好一顆</b>棋子（不管翻開沒），而且<b>不分大小都能打</b>！平常走路則是一次一格。</li>
+                        <li><b>連吃大放送：</b>吃掉對手的棋子後，如果同一顆棋子在新位置還能繼續吃子（含暗吃），就可以<b>一直吃下去</b>，或點擊「見好就收」結束回合！</li>
+                        <li><b>暗吃碰運氣（紫框🎲）：</b>選中我方棋子後，點紫框裡的<b>未翻開暗棋</b>可直接猜猜吃（炮也能隔山打）！翻開若是可吃的對手棋子就吃掉，還可以連吃；若是自己人則單純翻開結束回合；若撞到更大的對手棋子則<b>自己這顆反被吃掉</b>！（想普通翻牌請先取消選取棋子）</li>
                     </ul>
                 </div>
                 <div class="bg-sky-50 p-3 rounded-2xl border border-sky-200">
-                    <div class="font-black text-sky-900 mb-1">🃏 搞笑奧步技能</div>
+                    <div class="font-black text-sky-900 mb-1">🃏 搞笑小技能</div>
                     <ul class="list-disc pl-5 space-y-1">
                         <li><b>👀 偷瞄一眼：</b>每局 1 次，點選一顆未翻開的棋子偷看 2.5 秒（不耗回合）。</li>
-                        <li><b>⏪ 手滑悔棋：</b>每局 2 次，賴皮回到上一個回合。</li>
-                        <li><b>📢 瘋狂嘴砲：</b>隨時開嗆，看看阿棋伯怎麼回嘴！</li>
+                        <li><b>⏪ 手滑悔棋：</b>每局 2 次，回到上一個回合。</li>
+                        <li><b>💬 聊兩句：</b>隨時跟阿棋伯聊天，看看他怎麼回！</li>
                     </ul>
                 </div>
             </div>
             <button id="btn-rules-ok" class="game-btn w-full mt-4 py-2.5 rounded-2xl bg-amber-500 text-white font-black text-base border-b-4 border-amber-700">
-                知道了，開戰！
+                知道了，開始下棋！
             </button>
         </div>
     </div>
@@ -418,10 +418,10 @@
             <div id="gameover-emoji" class="text-6xl mb-2 animate-bounce">🏆</div>
             <h2 id="gameover-title" class="text-2xl font-black text-amber-950 mb-2">你贏啦！</h2>
             <p id="gameover-desc" class="text-sm font-bold text-slate-600 mb-5 leading-relaxed">
-                阿棋伯已經哭著跑去買珍奶了！
+                阿棋伯說：好棋！再來一盤！
             </p>
             <button id="btn-play-again" class="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-base border-b-4 border-emerald-700">
-                🔄 再戰一局！
+                🔄 再來一盤！
             </button>
         </div>
     </div>
@@ -439,129 +439,129 @@
         // 1. 棋子人設與資料定義
         const PIECE_DEFS = {
             red: [
-                { type: '帥', rank: 7, count: 1, title: '霸氣總裁', emoji: '😎' },
-                { type: '仕', rank: 6, count: 2, title: '貼身特助', emoji: '🕶️' },
-                { type: '相', rank: 5, count: 2, title: '相親對象', emoji: '🐘' },
-                { type: '俥', rank: 4, count: 2, title: '違停三寶', emoji: '🏎️' },
-                { type: '傌', rank: 3, count: 2, title: '草泥馬',   emoji: '🦙' },
-                { type: '炮', rank: 2, count: 2, title: '鍵盤嘴砲', emoji: '💣' },
-                { type: '兵', rank: 1, count: 5, title: '爆肝社畜', emoji: '👷' }
+                { type: '帥', rank: 7, count: 1, title: '帥氣隊長', emoji: '😎' },
+                { type: '仕', rank: 6, count: 2, title: '貼心小幫手', emoji: '🕶️' },
+                { type: '相', rank: 5, count: 2, title: '大象學長', emoji: '🐘' },
+                { type: '俥', rank: 4, count: 2, title: '閃電賽車', emoji: '🏎️' },
+                { type: '傌', rank: 3, count: 2, title: '羊駝跑跑', emoji: '🦙' },
+                { type: '炮', rank: 2, count: 2, title: '泡泡砲',   emoji: '🫧' },
+                { type: '兵', rank: 1, count: 5, title: '勇敢小兵', emoji: '👷' }
             ],
             black: [
-                { type: '將', rank: 7, count: 1, title: '萬惡老闆', emoji: '🧐' },
-                { type: '士', rank: 6, count: 2, title: '狗腿主管', emoji: '💼' },
+                { type: '將', rank: 7, count: 1, title: '威風大王', emoji: '🤴' },
+                { type: '士', rank: 6, count: 2, title: '忠心管家', emoji: '💼' },
                 { type: '象', rank: 5, count: 2, title: '泰山壓頂', emoji: '🦣' },
-                { type: '車', rank: 4, count: 2, title: '飆車大叔', emoji: '🚜' },
+                { type: '車', rank: 4, count: 2, title: '拖拉機伯伯', emoji: '🚜' },
                 { type: '馬', rank: 3, count: 2, title: '旋轉木馬', emoji: '🐴' },
-                { type: '包', rank: 2, count: 2, title: '肉包炸彈', emoji: '🥟' },
-                { type: '卒', rank: 1, count: 5, title: '厭世打工', emoji: '🫠' }
+                { type: '包', rank: 2, count: 2, title: '包子砲',   emoji: '🥟' },
+                { type: '卒', rank: 1, count: 5, title: '愛睏小卒', emoji: '😪' }
             ]
         };
 
         // 2. 搞笑台詞資料庫
         const COMEDY_LINES = {
             start: [
-                '「來喔來喔！第一張翻下去決定生死，輸的請喝珍奶！」',
-                '「聽說你是暗棋界的高手？讓我見識見識你的手氣！」',
-                '「先說好，輸了不准掀棋盤喔！」'
+                '「來喔來喔！第一張翻下去，看誰手氣好！」',
+                '「聽說你是暗棋高手？讓我見識見識你的手氣！」',
+                '「先說好，輸贏都要笑著說：好棋！」'
             ],
             firstFlip: [
-                '「喔喔喔！陣營決定了，這把穩了啦（大概）！」',
-                '「命運的齒輪開始轉動！希望你的大將沒躲在角落發抖。」'
+                '「喔喔喔！顏色決定了，這把穩了啦（大概）！」',
+                '「好戲開場！希望你的大將沒躲在角落發抖。」'
             ],
             flipGeneral: [
-                '「大Boss登場！全場給我立正站好！✨」',
-                '「哇塞！一翻就是最大咖，旁邊的小兵快逃啊！」'
+                '「大將登場！全場給我立正站好！✨」',
+                '「哇塞！一翻就是最大咖，旁邊的小兵快閃開！」'
             ],
             flipPawn: [
-                '「爆肝社畜報到！雖然薪水低，但專咬大老闆！」',
+                '「勇敢小兵報到！個子小，但專門對付大將！」',
                 '「小兵立大功，先別小看我喔！」'
             ],
             pawnEatGeneral: [
-                '「社畜大逆襲！！領基本工資照樣炒老闆魷魚！！🔥」',
-                '「下剋上！大老闆直接原地退休領便當啦！！」'
+                '「小兵大逆轉！！最小的打敗最大的！！🔥」',
+                '「以小勝大！大將只好先下場休息啦！！」'
             ],
             cannonCapture: [
-                '「鍵盤俠隔空開砲！這波傷害侮辱性極強！💥」',
+                '「泡泡砲隔空發射！咻～命中！💥」',
                 '「隔山打牛！躲在後面以為我就打不到你嗎？！」',
-                '「BOOM！一發入魂，免費送你去領便當！」'
+                '「BOOM！一發命中，請到休息區喝水！」'
             ],
             sameRankCapture: [
-                '「本是同根生，相煎何太急？但我還是先吃為敬！」',
-                '「同行相忌，不好意思這桌只能有一個位子！」'
+                '「一樣大耶！誰先動手誰就贏，我先吃囉！」',
+                '「勢均力敵！這次被我搶先一步！」'
             ],
             normalCapture: [
-                '「真香！這隻口感不錯，謝謝老闆招待！🤤」',
-                '「下去領便當吧！雞腿我幫你吃掉了！」',
-                '「輕輕鬆鬆！這就是實力的差距（甩髮）」',
-                '「哎呀不好意思，一不小心就把你收編了！」'
+                '「吃到了！這一步漂亮吧！😋」',
+                '「請到休息區坐一下，等下一盤再上場！」',
+                '「輕輕鬆鬆！這就是練習的成果（甩頭）」',
+                '「哎呀不好意思，一不小心就把你收下了！」'
             ],
             aiLostBig: [
-                '「嗚哇！！我的主力啊啊啊！你是不是偷看攻略？！😱」',
-                '「喂！講武德好不好，怎麼專挑大的打啦！😭」',
-                '「可惡，我剛才眨眼沒看到，這不算啦！」'
+                '「嗚哇！！我的主力啊啊啊！你是不是偷偷練過？！😱」',
+                '「哇！你專挑大的吃，太厲害了吧！😭」',
+                '「可惡，我剛才眨眼沒看到，好棋好棋！」'
             ],
             aiEatBig: [
-                '「哈哈哈哈！感謝大自然的饋贈！這口真補！🤣」',
-                '「你家高層被我打包帶走囉，不用送了！」',
-                '「怎麼樣，怕了吧？現在投降只收你一杯大冰奶！」'
+                '「哈哈哈！這一步我想了好久！😆」',
+                '「你的大將被我請去休息區囉！」',
+                '「怎麼樣？要不要深呼吸，想一下下一步？」'
             ],
             playerTaunts: [
-                { p: '你：「阿棋伯你這步是不是用腳下的？」', ai: '「胡說！這叫藝術，你這種凡人看不懂！」', face: '😤' },
-                { p: '你：「快點啦，我泡麵都要糊掉了！」', ai: '「急什麼！高手過招都在算十步之後！」', face: '🙄' },
-                { p: '你：「你是不是快輸了手在抖？」', ai: '「才沒有！那是冷氣太強！」', face: '😰' },
-                { p: '你：「等等輸了珍奶要半糖少冰喔！」', ai: '「想得美！等一下是你請我喝全家桶！」', face: '😏' },
-                { p: '你：「這盤棋的味道…嗯，滿滿的便當味！」', ai: '「沒錯，而且還是幫你訂的排骨便當！」', face: '😎' }
+                { p: '你：「阿棋伯，這步棋好神秘喔！」', ai: '「這叫深謀遠慮，等一下你就知道了！」', face: '😤' },
+                { p: '你：「阿棋伯，可以快一點嗎？」', ai: '「急什麼！高手過招都在算十步之後！」', face: '🙄' },
+                { p: '你：「阿棋伯，你是不是在緊張？」', ai: '「才沒有！那是冷氣太強！」', face: '😰' },
+                { p: '你：「我要贏囉，準備好了嗎？」', ai: '「放馬過來！不管誰贏都要說好棋！」', face: '😏' },
+                { p: '你：「這盤棋好好玩！」', ai: '「我也覺得！下完再來一盤！」', face: '😎' }
             ],
             peekUsed: [
                 '「喂！！你剛才是不是偷看？！我眼睛很利的喔！👀」',
-                '「抓到了！竟然使用千里眼奧步，太無恥啦（但我喜歡）！」'
+                '「抓到了！竟然用千里眼，好啦這次算你的！」'
             ],
             undoUsed: [
-                '「啥？手滑？你這藉口從國小用到現在耶！⏪」',
-                '「好啦好啦讓你悔棋，下次不准再說蚊子叮你喔！」'
+                '「啥？手滑？好啦讓你重來一次！⏪」',
+                '「好啦好啦讓你悔棋，下次要想清楚再下喔！」'
             ],
             moveBoring: [
-                '「走一步看一步，這步是在散步養生嗎？」',
+                '「走一步看一步，這步是在散步嗎？」',
                 '「嗯…這步棋高深莫測，連我都看傻了。」',
-                '「悄悄的我走了，正如我悄悄的來～」'
+                '「慢慢走、慢慢想，很好！」'
             ],
             chainReady: [
-                '「喔喔喔！還有得吃！要不要繼續開扁，還是見好就收？🔥」',
-                '「殺紅眼啦！旁邊還有一隻在發抖，快決定要不要連吃！」'
+                '「喔喔喔！還有得吃！要繼續，還是見好就收？🔥」',
+                '「旁邊還有一隻在發抖，快決定要不要連吃！」'
             ],
             chainCombo: [
-                '「雙殺！連吃起來根本像在吃迴轉壽司啊！！🍣」',
-                '「三連殺！！住手啊，棋盤都快被你清空啦！！⚡」',
-                '「大屠殺！！請問你是不是把暗棋當無雙在玩？！💀」'
+                '「連吃兩隻！像在吃迴轉壽司啊！！🍣」',
+                '「連吃三隻！！棋盤都快被你清空啦！！⚡」',
+                '「停不下來了！！你是暗棋小超人嗎？！🦸」'
             ],
             chainStop: [
-                '「見好就收，這就是成熟大人的克制力！😌」',
-                '「算了留你一條活路，下次再收編你！」'
+                '「見好就收，懂得停下來的人最厲害！😌」',
+                '「這次先放你一馬，下次再見！」'
             ],
             aiChain: [
-                '「嘿嘿嘿！還沒結束喔，看我的阿棋伯連環巴掌！🖐️」',
-                '「吃到停不下來啦！這盤全場由阿棋伯買單！🔥」'
+                '「嘿嘿嘿！還沒結束喔，看阿棋伯的連環招！🖐️」',
+                '「吃到停不下來啦！阿棋伯今天手感真好！🔥」'
             ],
             blindSuccess: [
-                '「盲狙成功！！這波心電感應直接把你從被窩裡抓出來吃！🎯」',
-                '「暗吃命中！蒙著眼睛都能精準收編，這手氣太扯啦！🎲」'
+                '「猜中了！！蓋著的也被我找出來啦！🎯」',
+                '「暗吃成功！閉著眼睛都猜得到，運氣太好啦！🎲」'
             ],
             blindCannonSuccess: [
-                '「隔山盲轟！連蓋著的都能一砲帶走，太不講武德啦！💣」',
-                '「盲砲發威！！不管裡面躲誰，通通給我領便當！💥」'
+                '「隔山猜猜砲！連蓋著的都能一砲命中！💣」',
+                '「泡泡砲發威！！不管裡面躲誰，通通請去休息！💥」'
             ],
             blindFriendly: [
-                '「哎呀自己人！！差點演出內鬼大戲，幸好急煞車！😅」',
-                '「喂！看清楚再打好不好，那是你自家兄弟啦！🤦」'
+                '「哎呀自己人！！差點打到隊友，幸好急煞車！😅」',
+                '「喂！看清楚再打好不好，那是你的隊友啦！🤦」'
             ],
             blindFail: [
-                '「哈哈哈踢到鐵板了吧！！盲吃不成反送頭，謝謝老闆加菜！💀」',
-                '「碰！！一頭撞上大佬直接原地升天，這就是賭命的代價！🤣」'
+                '「哎呀猜錯了！！裡面是更大的，反被吃掉啦！😵」',
+                '「碰！！一頭撞上大個子，這就是碰運氣的代價！😆」'
             ],
             aiBlind: [
-                '「哼哼，老夫掐指一算，這顆蓋著的肯定是大肥羊！🎲」',
-                '「賭一把啦！看我的阿棋伯第六感暗吃！👀」'
+                '「哼哼，阿棋伯掐指一算，這顆蓋著的一定是小兵！🎲」',
+                '「碰碰運氣啦！看我阿棋伯的第六感暗吃！👀」'
             ]
         };
 
@@ -882,7 +882,7 @@
             modalGameOver.classList.add('hidden');
             modalGameOver.classList.remove('flex');
 
-            elOpponentName.textContent = state.mode === 'ai' ? '嘴砲AI「阿棋伯」' : '雙人互毆模式';
+            elOpponentName.textContent = state.mode === 'ai' ? '電腦「阿棋伯」' : '雙人對戰模式';
             setDialogue(pickRandom(COMEDY_LINES.start), '😏');
             elPieceInfo.textContent = '💡 點擊綠色暗棋翻牌，或點擊自己的棋子移動／吃子／紫框🎲暗吃！';
 
@@ -1068,7 +1068,7 @@
                         executeMoveOrCapture(state.chainPiece.r, state.chainPiece.c, r, c, 'capture');
                     }
                 } else {
-                    elPieceInfo.textContent = '🔥 連吃暴走中！請點選紅框必吃或紫框🎲暗吃，或點上方「見好就收」結束回合！';
+                    elPieceInfo.textContent = '🔥 連吃中！請點選紅框必吃或紫框🎲暗吃，或點上方「見好就收」結束回合！';
                 }
                 return;
             }
@@ -1113,9 +1113,9 @@
                 return;
             }
 
-            // 點到敵棋或空地且無法移動 -> 取消選取並提示
+            // 點到對手棋子或空地且無法移動 -> 取消選取並提示
             if (piece && piece.flipped && myColor && piece.color !== myColor) {
-                elPieceInfo.textContent = `🚫 那是對手的【${piece.type}・${piece.title}】，別想偷搬別人的棋！`;
+                elPieceInfo.textContent = `🚫 那是對手的【${piece.type}・${piece.title}】，只能動自己的棋喔！`;
             }
             state.selected = null;
             state.validMoves = [];
@@ -1139,7 +1139,7 @@
             if (!state.playerColors[1]) {
                 state.playerColors[state.currentTurn] = p.color;
                 state.playerColors[state.currentTurn === 1 ? 2 : 1] = p.color === 'red' ? 'black' : 'red';
-                spawnComicText(r, c, p.color === 'red' ? '紅軍駕到！🔴' : '黑幫登場！⚫', 'text-amber-300');
+                spawnComicText(r, c, p.color === 'red' ? '紅隊登場！🔴' : '黑隊登場！⚫', 'text-amber-300');
                 setDialogue(pickRandom(COMEDY_LINES.firstFlip), '😲');
             } else if (p.rank === 7) {
                 spawnComicText(r, c, `${p.title}駕到！✨`, 'text-yellow-300');
@@ -1175,33 +1175,33 @@
                     SoundFX.playCombo(state.chainCount);
                     shakeBoard();
                     const comboIdx = Math.min(state.chainCount - 2, COMEDY_LINES.chainCombo.length - 1);
-                    spawnComicText(toR, toC, `${state.chainCount}連殺暴走！🔥`, 'text-amber-300');
+                    spawnComicText(toR, toC, `連吃 ${state.chainCount} 隻！🔥`, 'text-amber-300');
                     setDialogue(isAI ? pickRandom(COMEDY_LINES.aiChain) : COMEDY_LINES.chainCombo[comboIdx], isAI ? '😈' : '🤯');
                 } else if (attacker.rank === 1 && defender.rank === 7) {
                     SoundFX.playEpic();
                     shakeBoard();
-                    spawnComicText(toR, toC, '社畜逆襲！🔥', 'text-rose-400');
+                    spawnComicText(toR, toC, '小兵逆轉！🔥', 'text-rose-400');
                     setDialogue(pickRandom(COMEDY_LINES.pawnEatGeneral), '🤯');
                 } else if (attacker.rank === 2) {
                     SoundFX.playCannon();
                     shakeBoard();
-                    spawnComicText(toR, toC, '隔山轟殺！💥', 'text-orange-300');
+                    spawnComicText(toR, toC, '隔山打牛！💥', 'text-orange-300');
                     setDialogue(pickRandom(COMEDY_LINES.cannonCapture), '💣');
                 } else if (attacker.rank === defender.rank) {
                     SoundFX.playCapture();
-                    spawnComicText(toR, toC, '同行相忌！⚔️', 'text-yellow-300');
+                    spawnComicText(toR, toC, '勢均力敵！⚔️', 'text-yellow-300');
                     setDialogue(pickRandom(COMEDY_LINES.sameRankCapture), '😤');
                 } else if (defender.rank >= 5) {
                     SoundFX.playCapture();
                     shakeBoard();
-                    spawnComicText(toR, toC, `痛失【${defender.type}】！`, 'text-rose-300');
+                    spawnComicText(toR, toC, `【${defender.type}】下場！`, 'text-rose-300');
                     setDialogue(
                         isAI ? pickRandom(COMEDY_LINES.aiEatBig) : pickRandom(COMEDY_LINES.aiLostBig),
                         isAI ? '🤣' : '😱'
                     );
                 } else {
                     SoundFX.playCapture();
-                    spawnComicText(toR, toC, '領便當囉！🍱', 'text-amber-200');
+                    spawnComicText(toR, toC, '去休息囉！🪑', 'text-amber-200');
                     setDialogue(pickRandom(COMEDY_LINES.normalCapture), isAI ? '😏' : '😬');
                 }
 
@@ -1263,16 +1263,16 @@
                 SoundFX.playSilly();
                 spawnComicText(toR, toC, '哎呀自己人！😅', 'text-sky-300');
                 setDialogue(pickRandom(COMEDY_LINES.blindFriendly), '😅');
-                elPieceInfo.textContent = `😅 暗吃翻到自家【${defender.type}・${defender.title}】，差點變內鬼，急忙收手！`;
+                elPieceInfo.textContent = `😅 暗吃翻到自家【${defender.type}・${defender.title}】，差點打到隊友，急忙收手！`;
                 endTurn();
                 return;
             }
 
-            // 判定攻擊方是否能吃掉翻開的敵棋（炮隔山通吃，其餘照階級與兵吃將規則）
+            // 判定攻擊方是否能吃掉翻開的對手棋子（炮隔山通吃，其餘照階級與兵吃將規則）
             const canWin = attacker.rank === 2 || canRankCapture(attacker, defender);
 
             if (canWin) {
-                // 情況 2：暗吃成功！收編敵棋並可觸發連吃
+                // 情況 2：暗吃成功！收編對手棋子並可觸發連吃
                 state.board[toR][toC] = attacker;
                 state.board[fromR][fromC] = null;
                 state.lastMove = { fromR, fromC, toR, toC };
@@ -1283,17 +1283,17 @@
                     SoundFX.playCombo(state.chainCount);
                     shakeBoard();
                     const comboIdx = Math.min(state.chainCount - 2, COMEDY_LINES.chainCombo.length - 1);
-                    spawnComicText(toR, toC, `盲狙${state.chainCount}連殺！🔥`, 'text-fuchsia-300');
+                    spawnComicText(toR, toC, `暗吃連吃 ${state.chainCount} 隻！🔥`, 'text-fuchsia-300');
                     setDialogue(COMEDY_LINES.chainCombo[comboIdx], '🤯');
                 } else if (attacker.rank === 1 && defender.rank === 7) {
                     SoundFX.playEpic();
                     shakeBoard();
-                    spawnComicText(toR, toC, '盲狙社畜逆襲！🔥', 'text-rose-400');
+                    spawnComicText(toR, toC, '暗吃小兵逆轉！🔥', 'text-rose-400');
                     setDialogue(pickRandom(COMEDY_LINES.pawnEatGeneral), '🤯');
                 } else if (attacker.rank === 2) {
                     SoundFX.playCannon();
                     shakeBoard();
-                    spawnComicText(toR, toC, '盲砲轟殺！💥', 'text-fuchsia-300');
+                    spawnComicText(toR, toC, '隔山猜猜砲！💥', 'text-fuchsia-300');
                     setDialogue(pickRandom(COMEDY_LINES.blindCannonSuccess), '💣');
                 } else {
                     SoundFX.playCapture();
@@ -1302,7 +1302,7 @@
                     setDialogue(pickRandom(COMEDY_LINES.blindSuccess), '🎯');
                 }
 
-                elPieceInfo.textContent = `🎯 暗吃成功！【${attacker.type}】精準收編了藏在暗處的【${defender.type}・${defender.title}】！`;
+                elPieceInfo.textContent = `🎯 暗吃成功！【${attacker.type}】猜中並吃掉了藏起來的【${defender.type}・${defender.title}】！`;
 
                 const redLeft = 16 - state.deadPieces.red.length;
                 const blackLeft = 16 - state.deadPieces.black.length;
@@ -1327,7 +1327,7 @@
                         if (state.chainCount === 1) {
                             setDialogue(pickRandom(COMEDY_LINES.chainReady), '🔥');
                         }
-                        elPieceInfo.textContent = `🔥 【${attacker.type}・${attacker.title}】連吃暴走中！點紅框必吃、紫框🎲暗吃，或點「見好就收」！`;
+                        elPieceInfo.textContent = `🔥 【${attacker.type}・${attacker.title}】連吃中！點紅框必吃、紫框🎲暗吃，或點「見好就收」！`;
                     }
                     return;
                 }
@@ -1341,9 +1341,9 @@
 
                 SoundFX.playFail();
                 shakeBoard();
-                spawnComicText(toR, toC, `踢到【${defender.type}】送頭！💀`, 'text-rose-400');
+                spawnComicText(toR, toC, `猜錯！遇到【${defender.type}】😵`, 'text-rose-400');
                 setDialogue(pickRandom(COMEDY_LINES.blindFail), '🤣');
-                elPieceInfo.textContent = `💀 慘啦！【${attacker.type}】暗吃踢到鐵板【${defender.type}・${defender.title}】，當場原地送頭！`;
+                elPieceInfo.textContent = `😵 哎呀！【${attacker.type}】暗吃猜錯，遇到更大的【${defender.type}・${defender.title}】，反被吃掉了！`;
 
                 endTurn();
             }
@@ -1372,7 +1372,7 @@
             if (redLeft === 0 || blackLeft === 0) {
                 const winnerColor = redLeft > 0 ? 'red' : 'black';
                 const winnerNum = state.playerColors[1] === winnerColor ? 1 : 2;
-                triggerGameOver(winnerNum, '全數殲滅對手！');
+                triggerGameOver(winnerNum, '對手的棋子全部吃光了！');
                 return;
             }
 
@@ -1382,7 +1382,7 @@
             // 檢查下一回合玩家是否無路可走（困斃）
             if (!hasAnyLegalAction(state.currentTurn)) {
                 const winnerNum = state.currentTurn === 1 ? 2 : 1;
-                triggerGameOver(winnerNum, '對手被團團圍住動彈不得（困斃）！');
+                triggerGameOver(winnerNum, '對手被團團圍住，沒有路可以走！');
                 return;
             }
 
@@ -1560,21 +1560,21 @@
                 if (winnerNum === 1) {
                     SoundFX.playWin();
                     elGameOverEmoji.textContent = '🏆';
-                    elGameOverTitle.textContent = '恭喜你大獲全勝！';
-                    elGameOverDesc.textContent = `${reason} 阿棋伯已經哭著跑去幫你買半糖少冰珍奶了！`;
-                    setDialogue('「嗚嗚嗚…今天只是手氣不好，有種再來一盤！」', '😭');
+                    elGameOverTitle.textContent = '恭喜你贏了！';
+                    elGameOverDesc.textContent = `${reason} 阿棋伯跟你握手說：好棋！`;
+                    setDialogue('「好棋好棋！我輸得心服口服，再來一盤吧！」', '😭');
                 } else {
                     SoundFX.playLose();
                     elGameOverEmoji.textContent = '🤣';
                     elGameOverTitle.textContent = '阿棋伯笑到最後！';
-                    elGameOverDesc.textContent = `${reason} 願賭服輸，珍奶記得加波霸喔！`;
-                    setDialogue('「哈哈哈哈！薑還是老的辣，謝謝老闆請客！」', '😎');
+                    elGameOverDesc.textContent = `${reason} 輸了沒關係，跟阿棋伯說一聲「好棋」，再來一盤！`;
+                    setDialogue('「哈哈！這盤我贏了，謝謝你陪我下棋！」', '😎');
                 }
             } else {
                 SoundFX.playWin();
                 elGameOverEmoji.textContent = '🎉';
                 elGameOverTitle.textContent = `玩家 ${winnerNum} 獲勝！`;
-                elGameOverDesc.textContent = `${reason} 輸的那位快去買飲料賠罪吧！`;
+                elGameOverDesc.textContent = `${reason} 兩個人握握手，說一聲「好棋」！`;
             }
 
             modalGameOver.classList.remove('hidden');
@@ -1675,10 +1675,10 @@
             const blackLeft = 16 - state.deadPieces.black.length;
 
             const p1Name = state.mode === 'ai' ? '你' : '玩家 1';
-            const p2Name = state.mode === 'ai' ? '嘴砲AI' : '玩家 2';
+            const p2Name = state.mode === 'ai' ? '阿棋伯' : '玩家 2';
 
-            elP1Label.textContent = c1 ? `${p1Name} (${c1 === 'red' ? '紅軍' : '黑幫'})` : `${p1Name} (未分陣營)`;
-            elP2Label.textContent = c2 ? `${p2Name} (${c2 === 'red' ? '紅軍' : '黑幫'})` : `${p2Name} (未分陣營)`;
+            elP1Label.textContent = c1 ? `${p1Name} (${c1 === 'red' ? '紅隊' : '黑隊'})` : `${p1Name} (未分陣營)`;
+            elP2Label.textContent = c2 ? `${p2Name} (${c2 === 'red' ? '紅隊' : '黑隊'})` : `${p2Name} (未分陣營)`;
 
             elP1Dot.className = `w-4 h-4 rounded-full border-2 shrink-0 ${
                 c1 === 'red' ? 'bg-red-500 border-red-700' : c1 === 'black' ? 'bg-slate-800 border-slate-950' : 'bg-slate-300 border-slate-500'
@@ -1708,7 +1708,7 @@
                 elTurnBadge.textContent = '對戰結束！';
                 elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-slate-600 text-white shadow-sm';
             } else if (state.aiThinking) {
-                elTurnBadge.textContent = '阿棋伯絞盡腦汁中…';
+                elTurnBadge.textContent = '阿棋伯想一想…';
                 elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-amber-500 text-white shadow-sm animate-pulse';
             } else if (state.currentTurn === 1) {
                 elTurnBadge.textContent = state.chainPiece ? '🔥 你正在連吃暴走！' : `輪到${p1Name}行動！`;
@@ -1733,7 +1733,7 @@
             if (showChainBanner) {
                 elChainBanner.classList.remove('hidden');
                 elChainBanner.classList.add('flex');
-                elChainBannerText.textContent = `連吃暴走中！（目前 ${state.chainCount} 殺）點紅框必吃／紫框🎲暗吃，或見好就收！`;
+                elChainBannerText.textContent = `連吃中！（已經吃 ${state.chainCount} 隻）點紅框必吃／紫框🎲暗吃，或見好就收！`;
             } else {
                 elChainBanner.classList.add('hidden');
                 elChainBanner.classList.remove('flex');
@@ -1780,14 +1780,14 @@
 
             SoundFX.playSilly();
             setDialogue(pickRandom(COMEDY_LINES.undoUsed), '😒');
-            elPieceInfo.textContent = '⏪ 已發動「手滑悔棋」，時光倒流成功！';
+            elPieceInfo.textContent = '⏪ 已發動「手滑悔棋」，回到上一步了！';
             renderAll();
         }
 
         function bindEvents() {
             btnMode.addEventListener('click', () => {
                 state.mode = state.mode === 'ai' ? 'pvp' : 'ai';
-                btnMode.textContent = state.mode === 'ai' ? '🤖 模式：打嘴砲AI' : '👥 模式：雙人互毆';
+                btnMode.textContent = state.mode === 'ai' ? '🤖 模式：跟電腦下' : '👥 模式：雙人對戰';
                 SoundFX.playFlip();
                 initGame();
             });
@@ -1844,7 +1844,7 @@
             btnSurrender.addEventListener('click', () => {
                 if (state.gameOver || state.aiThinking) return;
                 const winner = state.currentTurn === 1 ? 2 : 1;
-                triggerGameOver(winner, '有人受不了嘴砲壓力直接舉白旗投降啦！');
+                triggerGameOver(winner, '有人先認輸了，下一盤再加油！');
             });
         }
 

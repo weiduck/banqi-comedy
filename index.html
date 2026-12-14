@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1024, user-scalable=no">
+    <title>搞笑暗棋大作戰 - 嘴砲盲棋</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for Comedy Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Noto Sans TC for crisp Traditional Chinese typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 自訂字體與基本設定 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at top, #fef3c7 0%, #fde68a 45%, #f59e0b 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 棋盤木紋質感 */
+        .wood-board {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
+            box-shadow:
+                0 14px 30px -5px rgba(120, 53, 15, 0.55),
+                inset 0 2px 4px rgba(255, 255, 255, 0.3),
+                inset 0 -4px 8px rgba(0, 0, 0, 0.35);
+            border: 5px solid #78350f;
+        }
+
+        /* 棋盤格子 */
+        .board-cell {
+            background-color: #fde68a;
+            background-image: radial-gradient(#fcd34d 1px, transparent 1px);
+            background-size: 12px 12px;
+            box-shadow: inset 0 0 0 1px rgba(146, 64, 14, 0.35);
+            transition: background-color 0.2s ease;
+        }
+
+        /* 棋子 3D 質感 */
+        .chess-piece {
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+            box-shadow:
+                0 4px 0 rgba(0, 0, 0, 0.28),
+                0 6px 10px rgba(0, 0, 0, 0.22),
+                inset 0 2px 3px rgba(255, 255, 255, 0.75);
+        }
+        .chess-piece:active {
+            transform: scale(0.92) translateY(2px);
+        }
+
+        /* 未翻開的暗棋背面 */
+        .piece-hidden {
+            background: radial-gradient(circle at 35% 30%, #34d399, #059669 65%, #065f46 100%);
+            border: 3px solid #a7f3d0;
+            color: #ecfdf5;
+        }
+        .piece-hidden:hover {
+            transform: translateY(-2px) scale(1.04);
+        }
+
+        /* 翻開的紅棋 */
+        .piece-red {
+            background: radial-gradient(circle at 30% 25%, #fffbeb, #fef3c7 70%, #fde68a 100%);
+            border: 3px solid #dc2626;
+            color: #dc2626;
+        }
+
+        /* 翻開的黑棋 */
+        .piece-black {
+            background: radial-gradient(circle at 30% 25%, #f8fafc, #e2e8f0 70%, #cbd5e1 100%);
+            border: 3px solid #1e293b;
+            color: #0f172a;
+        }
+
+        /* 偷瞄狀態 */
+        .piece-peeking {
+            animation: peekGlow 0.6s infinite alternate;
+            border-style: dashed !important;
+        }
+        @keyframes peekGlow {
+            from { box-shadow: 0 0 8px 2px #facc15; transform: scale(1.03); }
+            to { box-shadow: 0 0 18px 5px #f59e0b; transform: scale(1.08); }
+        }
+
+        /* 選中狀態 */
+        .piece-selected {
+            transform: translateY(-5px) scale(1.08) !important;
+            box-shadow: 0 0 0 4px #facc15, 0 10px 18px rgba(0, 0, 0, 0.35) !important;
+            z-index: 20;
+        }
+
+        /* 最後一步高亮 */
+        .cell-last-move {
+            background-color: #fef08a !important;
+            box-shadow: inset 0 0 0 3px #f59e0b !important;
+        }
+
+        /* 可移動空位高亮 */
+        .cell-movable {
+            background-color: #bbf7d0 !important;
+            box-shadow: inset 0 0 0 3px #10b981 !important;
+        }
+
+        /* 可吃目標高亮 */
+        .cell-attackable {
+            background-color: #fecaca !important;
+            animation: targetPulse 0.8s infinite;
+        }
+        @keyframes targetPulse {
+            0%, 100% { box-shadow: inset 0 0 0 3px #ef4444; }
+            50% { box-shadow: inset 0 0 0 5px #b91c1c; }
+        }
+
+        /* 暗吃（盲狙未翻開棋子）高亮 */
+        .cell-blind-attack {
+            background-color: #e9d5ff !important;
+            animation: blindPulse 0.85s infinite;
+        }
+        @keyframes blindPulse {
+            0%, 100% { box-shadow: inset 0 0 0 3px #9333ea; }
+            50% { box-shadow: inset 0 0 0 5px #6b21a8; }
+        }
+
+        /* 翻牌彈跳動畫 */
+        @keyframes flipPop {
+            0% { transform: scale(0.5) rotateY(90deg); opacity: 0.4; }
+            65% { transform: scale(1.12) rotateY(-10deg); opacity: 1; }
+            100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+        }
+        .animate-flip-pop {
+            animation: flipPop 0.32s ease-out;
+        }
+
+        /* 震動特效（吃大子、砲擊、社畜逆襲） */
+        @keyframes boardShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-6px, 4px) rotate(-1deg); }
+            40% { transform: translate(6px, -4px) rotate(1deg); }
+            60% { transform: translate(-4px, -3px) rotate(-0.8deg); }
+            80% { transform: translate(4px, 3px) rotate(0.8deg); }
+        }
+        .shake-it {
+            animation: boardShake 0.4s ease-in-out;
+        }
+
+        /* 漫畫漂浮字特效 */
+        @keyframes comicFloat {
+            0% { transform: translate(-50%, -20%) scale(0.4) rotate(-8deg); opacity: 0; }
+            25% { transform: translate(-50%, -60%) scale(1.2) rotate(4deg); opacity: 1; }
+            75% { transform: translate(-50%, -85%) scale(1.05) rotate(-2deg); opacity: 1; }
+            100% { transform: translate(-50%, -125%) scale(0.9) rotate(0deg); opacity: 0; }
+        }
+        .comic-popup {
+            position: absolute;
+            pointer-events: none;
+            z-index: 50;
+            white-space: nowrap;
+            font-weight: 900;
+            text-shadow:
+                -2px -2px 0 #1e293b,
+                 2px -2px 0 #1e293b,
+                -2px  2px 0 #1e293b,
+                 2px  2px 0 #1e293b,
+                 0px  4px 8px rgba(0, 0, 0, 0.45);
+            animation: comicFloat 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 遊戲按鈕泡泡風格 */
+        .game-btn {
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+        }
+        .game-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+        }
+        .game-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+        }
+        .game-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: translateY(2px);
+        }
+
+        /* 響應式棋盤方向：手機直向 4欄x8列，平板/電腦橫向 8欄x4列 (維持正交相鄰！) */
+        .banqi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-rows: repeat(8, minmax(0, 1fr));
+            grid-auto-flow: column;
+            gap: 6px;
+        }
+        @media (min-width: 640px) {
+            .banqi-grid {
+                grid-template-columns: repeat(8, minmax(0, 1fr));
+                grid-template-rows: repeat(4, minmax(0, 1fr));
+                grid-auto-flow: row;
+                gap: 8px;
+            }
+        }
+    
+        /* ===== 固定 4:3 畫面（1024x768，等比縮放＋黑邊） ===== */
+        html, body { margin:0; padding:0 !important; width:100%; height:100%; overflow:hidden; }
+        body { display:block !important; background:#1f1305; }
+        #stage {
+            position:absolute; left:50%; top:50%;
+            width:1024px; height:768px;
+            transform-origin:center center;
+            transform:translate(-50%,-50%) scale(var(--stage-scale,1));
+            background: radial-gradient(circle at top, #fef3c7 0%, #fde68a 45%, #f59e0b 100%);
+            overflow:hidden; padding:10px 14px; box-sizing:border-box;
+        }
+        #stage .banqi-grid, #stage .banqi-grid {
+            grid-template-columns: repeat(8, 86px) !important;
+            grid-template-rows: repeat(4, 86px) !important;
+            grid-auto-flow: row !important; gap: 8px !important;
+        }
+        #board-wrapper { width:auto !important; max-width:none !important; padding:14px !important; }
+        #chain-banner { position:absolute; left:50%; top:6px; transform:translateX(-50%); z-index:45; width:max-content; max-width:860px; }
+        #modal-rules > div { max-height:700px !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+    <!-- 主容器 -->
+    <div class="w-full h-full flex flex-col gap-2.5">
+
+        <!-- 頂部標題與系統控制列 -->
+        <header class="bg-white/90 backdrop-blur rounded-2xl px-4 py-2 shadow-lg border-2 border-amber-800/20 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-amber-500 flex items-center justify-center text-2xl shadow-md border-2 border-amber-200">
+                    🤡
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-black text-amber-950 tracking-tight leading-tight">
+                        搞笑暗棋大作戰
+                    </h1>
+                    <p class="text-xs font-bold text-amber-700">社畜逆襲・連吃暴走・暗吃賭命</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- 模式切換 -->
+                <button id="btn-mode" class="game-btn px-3 py-1.5 rounded-xl bg-indigo-500 text-white text-xs sm:text-sm font-bold border-b-2 border-indigo-700">
+                    🤖 模式：打嘴砲AI
+                </button>
+                <!-- 音效開關 -->
+                <button id="btn-sound" class="game-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs sm:text-sm font-bold border-b-2 border-amber-600">
+                    🔊 音效開
+                </button>
+                <!-- 規則說明 -->
+                <button id="btn-rules" class="game-btn px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs sm:text-sm font-bold border-b-2 border-emerald-700">
+                    📖 規則
+                </button>
+                <!-- 重開一局 -->
+                <button id="btn-restart" class="game-btn px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs sm:text-sm font-bold border-b-2 border-rose-700">
+                    🔄 重開
+                </button>
+            </div>
+        </header>
+
+        <div class="flex gap-2.5 items-stretch">
+        <!-- 對手頭像與爆笑嘴砲對話框 -->
+        <section class="flex-1 min-w-0 bg-white/95 rounded-2xl p-2.5 shadow-md border-2 border-amber-900/15 flex items-center gap-3">
+            <div id="opponent-avatar" class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-gradient-to-br from-amber-200 to-orange-300 border-2 border-amber-700 flex items-center justify-center text-3xl sm:text-4xl shadow-inner transition-transform duration-300">
+                😏
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span id="opponent-name" class="text-xs sm:text-sm font-black text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                        嘴砲AI「阿棋伯」
+                    </span>
+                    <span id="turn-badge" class="text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-emerald-600 text-white shadow-sm">
+                        輪到你翻牌！
+                    </span>
+                </div>
+                <div class="relative bg-amber-50 border-2 border-amber-300 rounded-xl px-3 py-2 text-sm sm:text-base font-bold text-slate-800 leading-snug">
+                    <span id="chat-bubble">「來喔來喔！第一張翻下去決定生死，輸的請喝珍奶！」</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 雙方陣營與計分狀態列 -->
+        <section class="w-[300px] shrink-0 grid grid-rows-2 gap-2">
+            <!-- 玩家1 / 玩家 -->
+            <div id="panel-p1" class="bg-white/90 rounded-2xl px-3 py-1 shadow border-2 border-transparent flex items-center justify-between transition-all">
+                <div class="flex items-center gap-2">
+                    <span id="p1-color-dot" class="w-4 h-4 rounded-full bg-slate-300 border-2 border-slate-500 shrink-0"></span>
+                    <div>
+                        <div id="p1-label" class="text-xs sm:text-sm font-black text-slate-800">你 (未分陣營)</div>
+                        <div id="p1-sub" class="text-[11px] font-bold text-slate-500">剩餘 16 子</div>
+                    </div>
+                </div>
+                <div id="p1-score" class="text-lg sm:text-xl font-black text-amber-700">16</div>
+            </div>
+
+            <!-- 電腦 / 玩家2 -->
+            <div id="panel-p2" class="bg-white/90 rounded-2xl px-3 py-1 shadow border-2 border-transparent flex items-center justify-between transition-all">
+                <div class="flex items-center gap-2">
+                    <span id="p2-color-dot" class="w-4 h-4 rounded-full bg-slate-300 border-2 border-slate-500 shrink-0"></span>
+                    <div>
+                        <div id="p2-label" class="text-xs sm:text-sm font-black text-slate-800">嘴砲AI (未分陣營)</div>
+                        <div id="p2-sub" class="text-[11px] font-bold text-slate-500">剩餘 16 子</div>
+                    </div>
+                </div>
+                <div id="p2-score" class="text-lg sm:text-xl font-black text-amber-700">16</div>
+            </div>
+        </section>
+
+        </div>
+
+        <!-- 暗棋棋盤區 -->
+        <main class="relative flex-1 min-h-0 flex justify-center items-center">
+        <!-- 連吃暴走提示與「見好就收」控制條 (僅在連吃狀態顯示) -->
+        <section id="chain-banner" class="hidden bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 rounded-2xl p-2.5 sm:px-4 shadow-lg border-2 border-yellow-200 flex-wrap items-center justify-between gap-2 text-white">
+            <div class="flex items-center gap-2">
+                <span class="text-xl sm:text-2xl animate-bounce">🔥</span>
+                <div class="text-xs sm:text-sm font-black leading-tight">
+                    <span id="chain-banner-text">連吃暴走中！可以繼續吃紅框敵人！</span>
+                </div>
+            </div>
+            <button id="btn-stop-chain" class="game-btn px-3 py-1.5 rounded-xl bg-white text-rose-600 text-xs sm:text-sm font-black border-b-2 border-rose-200 shrink-0">
+                🛑 見好就收（結束回合）
+            </button>
+        </section>
+
+            <div id="board-wrapper" class="wood-board rounded-3xl relative">
+                <!-- 浮動漫畫特效層 -->
+                <div id="fx-layer" class="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl z-40"></div>
+                <!-- 4x8 / 8x4 棋盤格子容器 -->
+                <div id="board" class="banqi-grid"></div>
+            </div>
+        </main>
+
+        <div class="flex gap-2.5 items-stretch">
+        <!-- 搞笑奧步技能列 (放在棋盤外部下方) -->
+        <section class="w-[400px] shrink-0 bg-white/90 backdrop-blur rounded-2xl p-2.5 shadow-md border-2 border-amber-900/15 grid grid-cols-2 content-center gap-2">
+            <button id="skill-peek" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 text-white text-xs sm:text-sm font-black border-b-2 border-sky-800 flex items-center gap-1.5">
+                👀 偷瞄一眼 <span id="peek-count" class="bg-black/25 px-1.5 py-0.5 rounded-md text-xs">1</span>
+            </button>
+            <button id="skill-undo" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-violet-400 to-violet-600 text-white text-xs sm:text-sm font-black border-b-2 border-violet-800 flex items-center gap-1.5">
+                ⏪ 手滑悔棋 <span id="undo-count" class="bg-black/25 px-1.5 py-0.5 rounded-md text-xs">2</span>
+            </button>
+            <button id="skill-taunt" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 text-white text-xs sm:text-sm font-black border-b-2 border-orange-800 flex items-center gap-1.5">
+                📢 瘋狂嘴砲
+            </button>
+            <button id="skill-surrender" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-slate-500 to-slate-700 text-white text-xs sm:text-sm font-black border-b-2 border-slate-900 flex items-center gap-1.5">
+                🏳️ 舉白旗
+            </button>
+        </section>
+
+        <!-- 陣亡便當區 (被吃掉的棋子記錄) -->
+        <section class="flex-1 min-w-0 bg-white/85 rounded-2xl px-3 py-2 shadow border border-amber-900/15 flex flex-col justify-center gap-1.5">
+            <div class="flex items-center gap-2"><div class="w-[150px] shrink-0 text-xs font-black text-red-700 flex items-center gap-1">🍱 紅方陣亡便當區 (<span id="dead-red-count">0</span>)</div>
+                <div id="dead-red" class="flex-1 flex flex-nowrap overflow-hidden gap-0.5 h-[32px] items-center bg-red-50/70 rounded-xl p-1.5 border border-red-200/70"></div>
+            </div>
+            <div class="flex items-center gap-2"><div class="w-[150px] shrink-0 text-xs font-black text-slate-800 flex items-center gap-1">🍱 黑方陣亡便當區 (<span id="dead-black-count">0</span>)</div>
+                <div id="dead-black" class="flex-1 flex flex-nowrap overflow-hidden gap-0.5 h-[32px] items-center bg-slate-100/80 rounded-xl p-1.5 border border-slate-300/70"></div>
+            </div>
+        </section>
+
+        </div>
+        <!-- 選中棋子的小檔案提示 -->
+        <footer id="piece-info-bar" class="text-center text-sm font-bold text-amber-950/80 truncate">
+            💡 點擊綠色暗棋翻牌，或點擊自己的棋子移動／吃子！
+        </footer>
+    </div>
+
+    <!-- 自訂彈窗：規則說明 Modal -->
+    <div id="modal-rules" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-4 border-amber-500 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl font-black text-amber-900">📖 搞笑暗棋生存指南</h2>
+                <button id="close-rules" class="w-8 h-8 rounded-full bg-amber-100 text-amber-900 font-black hover:bg-amber-200">✕</button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-700 font-medium leading-relaxed">
+                <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200">
+                    <div class="font-black text-amber-900 mb-1">🏆 大小階級排行</div>
+                    <p>帥/將 (7) ＞ 仕/士 (6) ＞ 相/象 (5) ＞ 俥/車 (4) ＞ 傌/馬 (3) ＞ 炮/包 (2) ＞ 兵/卒 (1)</p>
+                </div>
+                <div class="bg-rose-50 p-3 rounded-2xl border border-rose-200">
+                    <div class="font-black text-rose-800 mb-1">🔥 四大必知特殊規則</div>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>社畜逆襲：</b>「兵/卒」可以吃掉「帥/將」，但「帥/將」<b>不能</b>吃「兵/卒」！</li>
+                        <li><b>隔山打牛：</b>「炮/包」吃子必須隔著<b>剛好一顆</b>棋子（不管翻開沒），而且<b>不分大小通通都能轟</b>！平常走路則是一次一格。</li>
+                        <li><b>連吃暴走：</b>吃掉敵人後，如果同一顆棋子在新位置還能繼續吃子（含暗吃），就可以一路<b>連殺</b>，或點擊「見好就收」結束回合！</li>
+                        <li><b>暗吃賭命（紫框🎲）：</b>選中我方棋子後，點擊紫框內的<b>未翻開暗棋</b>可直接盲吃（炮也能隔山暗轟）！翻開若是可吃的敵棋直接收編並可連吃；若是自己人則單純翻開結束回合；若撞到更強敵棋則會<b>踢到鐵板直接送頭</b>！（想普通翻牌請先取消選取棋子）</li>
+                    </ul>
+                </div>
+                <div class="bg-sky-50 p-3 rounded-2xl border border-sky-200">
+                    <div class="font-black text-sky-900 mb-1">🃏 搞笑奧步技能</div>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>👀 偷瞄一眼：</b>每局 1 次，點選一顆未翻開的棋子偷看 2.5 秒（不耗回合）。</li>
+                        <li><b>⏪ 手滑悔棋：</b>每局 2 次，賴皮回到上一個回合。</li>
+                        <li><b>📢 瘋狂嘴砲：</b>隨時開嗆，看看阿棋伯怎麼回嘴！</li>
+                    </ul>
+                </div>
+            </div>
+            <button id="btn-rules-ok" class="game-btn w-full mt-4 py-2.5 rounded-2xl bg-amber-500 text-white font-black text-base border-b-4 border-amber-700">
+                知道了，開戰！
+            </button>
+        </div>
+    </div>
+
+    <!-- 自訂彈窗：遊戲結束 / 勝負結算 Modal -->
+    <div id="modal-gameover" class="fixed inset-0 bg-black/65 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-amber-500 text-center">
+            <div id="gameover-emoji" class="text-6xl mb-2 animate-bounce">🏆</div>
+            <h2 id="gameover-title" class="text-2xl font-black text-amber-950 mb-2">你贏啦！</h2>
+            <p id="gameover-desc" class="text-sm font-bold text-slate-600 mb-5 leading-relaxed">
+                阿棋伯已經哭著跑去買珍奶了！
+            </p>
+            <button id="btn-play-again" class="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-base border-b-4 border-emerald-700">
+                🔄 再戰一局！
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * 搞笑暗棋大作戰 - 核心邏輯、AI 與喜劇特效系統
+         * =====================================================================
+         */
+
+        const ROWS = 4;
+        const COLS = 8;
+
+        // 1. 棋子人設與資料定義
+        const PIECE_DEFS = {
+            red: [
+                { type: '帥', rank: 7, count: 1, title: '霸氣總裁', emoji: '😎' },
+                { type: '仕', rank: 6, count: 2, title: '貼身特助', emoji: '🕶️' },
+                { type: '相', rank: 5, count: 2, title: '相親對象', emoji: '🐘' },
+                { type: '俥', rank: 4, count: 2, title: '違停三寶', emoji: '🏎️' },
+                { type: '傌', rank: 3, count: 2, title: '草泥馬',   emoji: '🦙' },
+                { type: '炮', rank: 2, count: 2, title: '鍵盤嘴砲', emoji: '💣' },
+                { type: '兵', rank: 1, count: 5, title: '爆肝社畜', emoji: '👷' }
+            ],
+            black: [
+                { type: '將', rank: 7, count: 1, title: '萬惡老闆', emoji: '🧐' },
+                { type: '士', rank: 6, count: 2, title: '狗腿主管', emoji: '💼' },
+                { type: '象', rank: 5, count: 2, title: '泰山壓頂', emoji: '🦣' },
+                { type: '車', rank: 4, count: 2, title: '飆車大叔', emoji: '🚜' },
+                { type: '馬', rank: 3, count: 2, title: '旋轉木馬', emoji: '🐴' },
+                { type: '包', rank: 2, count: 2, title: '肉包炸彈', emoji: '🥟' },
+                { type: '卒', rank: 1, count: 5, title: '厭世打工', emoji: '🫠' }
+            ]
+        };
+
+        // 2. 搞笑台詞資料庫
+        const COMEDY_LINES = {
+            start: [
+                '「來喔來喔！第一張翻下去決定生死，輸的請喝珍奶！」',
+                '「聽說你是暗棋界的高手？讓我見識見識你的手氣！」',
+                '「先說好，輸了不准掀棋盤喔！」'
+            ],
+            firstFlip: [
+                '「喔喔喔！陣營決定了，這把穩了啦（大概）！」',
+                '「命運的齒輪開始轉動！希望你的大將沒躲在角落發抖。」'
+            ],
+            flipGeneral: [
+                '「大Boss登場！全場給我立正站好！✨」',
+                '「哇塞！一翻就是最大咖，旁邊的小兵快逃啊！」'
+            ],
+            flipPawn: [
+                '「爆肝社畜報到！雖然薪水低，但專咬大老闆！」',
+                '「小兵立大功，先別小看我喔！」'
+            ],
+            pawnEatGeneral: [
+                '「社畜大逆襲！！領基本工資照樣炒老闆魷魚！！🔥」',
+                '「下剋上！大老闆直接原地退休領便當啦！！」'
+            ],
+            cannonCapture: [
+                '「鍵盤俠隔空開砲！這波傷害侮辱性極強！💥」',
+                '「隔山打牛！躲在後面以為我就打不到你嗎？！」',
+                '「BOOM！一發入魂，免費送你去領便當！」'
+            ],
+            sameRankCapture: [
+                '「本是同根生，相煎何太急？但我還是先吃為敬！」',
+                '「同行相忌，不好意思這桌只能有一個位子！」'
+            ],
+            normalCapture: [
+                '「真香！這隻口感不錯，謝謝老闆招待！🤤」',
+                '「下去領便當吧！雞腿我幫你吃掉了！」',
+                '「輕輕鬆鬆！這就是實力的差距（甩髮）」',
+                '「哎呀不好意思，一不小心就把你收編了！」'
+            ],
+            aiLostBig: [
+                '「嗚哇！！我的主力啊啊啊！你是不是偷看攻略？！😱」',
+                '「喂！講武德好不好，怎麼專挑大的打啦！😭」',
+                '「可惡，我剛才眨眼沒看到，這不算啦！」'
+            ],
+            aiEatBig: [
+                '「哈哈哈哈！感謝大自然的饋贈！這口真補！🤣」',
+                '「你家高層被我打包帶走囉，不用送了！」',
+                '「怎麼樣，怕了吧？現在投降只收你一杯大冰奶！」'
+            ],
+            playerTaunts: [
+                { p: '你：「阿棋伯你這步是不是用腳下的？」', ai: '「胡說！這叫藝術，你這種凡人看不懂！」', face: '😤' },
+                { p: '你：「快點啦，我泡麵都要糊掉了！」', ai: '「急什麼！高手過招都在算十步之後！」', face: '🙄' },
+                { p: '你：「你是不是快輸了手在抖？」', ai: '「才沒有！那是冷氣太強！」', face: '😰' },
+                { p: '你：「等等輸了珍奶要半糖少冰喔！」', ai: '「想得美！等一下是你請我喝全家桶！」', face: '😏' },
+                { p: '你：「這盤棋的味道…嗯，滿滿的便當味！」', ai: '「沒錯，而且還是幫你訂的排骨便當！」', face: '😎' }
+            ],
+            peekUsed: [
+                '「喂！！你剛才是不是偷看？！我眼睛很利的喔！👀」',
+                '「抓到了！竟然使用千里眼奧步，太無恥啦（但我喜歡）！」'
+            ],
+            undoUsed: [
+                '「啥？手滑？你這藉口從國小用到現在耶！⏪」',
+                '「好啦好啦讓你悔棋，下次不准再說蚊子叮你喔！」'
+            ],
+            moveBoring: [
+                '「走一步看一步，這步是在散步養生嗎？」',
+                '「嗯…這步棋高深莫測，連我都看傻了。」',
+                '「悄悄的我走了，正如我悄悄的來～」'
+            ],
+            chainReady: [
+                '「喔喔喔！還有得吃！要不要繼續開扁，還是見好就收？🔥」',
+                '「殺紅眼啦！旁邊還有一隻在發抖，快決定要不要連吃！」'
+            ],
+            chainCombo: [
+                '「雙殺！連吃起來根本像在吃迴轉壽司啊！！🍣」',
+                '「三連殺！！住手啊，棋盤都快被你清空啦！！⚡」',
+                '「大屠殺！！請問你是不是把暗棋當無雙在玩？！💀」'
+            ],
+            chainStop: [
+                '「見好就收，這就是成熟大人的克制力！😌」',
+                '「算了留你一條活路，下次再收編你！」'
+            ],
+            aiChain: [
+                '「嘿嘿嘿！還沒結束喔，看我的阿棋伯連環巴掌！🖐️」',
+                '「吃到停不下來啦！這盤全場由阿棋伯買單！🔥」'
+            ],
+            blindSuccess: [
+                '「盲狙成功！！這波心電感應直接把你從被窩裡抓出來吃！🎯」',
+                '「暗吃命中！蒙著眼睛都能精準收編，這手氣太扯啦！🎲」'
+            ],
+            blindCannonSuccess: [
+                '「隔山盲轟！連蓋著的都能一砲帶走，太不講武德啦！💣」',
+                '「盲砲發威！！不管裡面躲誰，通通給我領便當！💥」'
+            ],
+            blindFriendly: [
+                '「哎呀自己人！！差點演出內鬼大戲，幸好急煞車！😅」',
+                '「喂！看清楚再打好不好，那是你自家兄弟啦！🤦」'
+            ],
+            blindFail: [
+                '「哈哈哈踢到鐵板了吧！！盲吃不成反送頭，謝謝老闆加菜！💀」',
+                '「碰！！一頭撞上大佬直接原地升天，這就是賭命的代價！🤣」'
+            ],
+            aiBlind: [
+                '「哼哼，老夫掐指一算，這顆蓋著的肯定是大肥羊！🎲」',
+                '「賭一把啦！看我的阿棋伯第六感暗吃！👀」'
+            ]
+        };
+
+        // 3. Tone.js 搞笑合成音效引擎（免外部音檔，點擊時自動解鎖）
+        const SoundFX = {
+            enabled: true,
+            initialized: false,
+            synth: null,
+            membrane: null,
+            lastSynthTime: 0,
+            lastMembraneTime: 0,
+
+            async init() {
+                if (this.initialized) return;
+                try {
+                    if (typeof Tone === 'undefined') return;
+                    await Tone.start();
+                    // 使用 PolySynth 避免多音重疊衝突，並保留溫暖三角波音色
+                    this.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    this.membrane = new Tone.MembraneSynth().toDestination();
+                    this.initialized = true;
+                } catch (err) {
+                    console.warn('音效初始化失敗:', err);
+                }
+            },
+
+            // 安全觸發主合成器，確保時間嚴格遞增不報錯
+            triggerSynth(note, duration, time) {
+                if (!this.synth) return;
+                try {
+                    const safeTime = Math.max(time, this.lastSynthTime + 0.005);
+                    this.lastSynthTime = safeTime;
+                    this.synth.triggerAttackRelease(note, duration, safeTime);
+                } catch (err) {
+                    console.warn('合成器音效觸發略過:', err);
+                }
+            },
+
+            // 安全觸發鼓聲合成器，確保單音排程時間嚴格遞增
+            triggerMembrane(note, duration, time) {
+                if (!this.membrane) return;
+                try {
+                    const safeTime = Math.max(time, this.lastMembraneTime + 0.015);
+                    this.lastMembraneTime = safeTime;
+                    this.membrane.triggerAttackRelease(note, duration, safeTime);
+                } catch (err) {
+                    console.warn('鼓聲音效觸發略過:', err);
+                }
+            },
+
+            // 統一安全排程入口，避免連續觸發音效時間倒退與 Unhandled Promise Rejection
+            safePlay(fn) {
+                if (!this.enabled) return;
+                this.init()
+                    .then(() => {
+                        if (!this.initialized) return;
+                        const now = Tone.now();
+                        const baseTime = Math.max(now, this.lastSynthTime + 0.02, this.lastMembraneTime + 0.02);
+                        fn(baseTime);
+                    })
+                    .catch(err => console.warn('音效播放錯誤:', err));
+            },
+
+            playFlip() {
+                this.safePlay(now => {
+                    this.triggerSynth('C5', '32n', now);
+                    this.triggerSynth('G5', '32n', now + 0.05);
+                });
+            },
+
+            playMove() {
+                this.safePlay(now => {
+                    this.triggerMembrane('C3', '32n', now);
+                });
+            },
+
+            playCapture() {
+                this.safePlay(now => {
+                    this.triggerMembrane('G2', '16n', now);
+                    this.triggerSynth('E5', '16n', now + 0.04);
+                });
+            },
+
+            playCannon() {
+                this.safePlay(now => {
+                    this.triggerMembrane('C2', '8n', now);
+                    this.triggerSynth('C6', '32n', now);
+                    this.triggerSynth('G4', '16n', now + 0.08);
+                });
+            },
+
+            playEpic() {
+                this.safePlay(now => {
+                    ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => {
+                        this.triggerSynth(n, '16n', now + i * 0.07);
+                    });
+                });
+            },
+
+            playCombo(count) {
+                this.safePlay(now => {
+                    const scale = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'];
+                    const baseIdx = Math.min(Math.max(0, count - 2), scale.length - 3);
+                    this.triggerMembrane('A2', '16n', now);
+                    this.triggerSynth(scale[baseIdx], '16n', now);
+                    this.triggerSynth(scale[baseIdx + 1], '16n', now + 0.06);
+                    this.triggerSynth(scale[baseIdx + 2], '8n', now + 0.12);
+                });
+            },
+
+            playSilly() {
+                this.safePlay(now => {
+                    this.triggerSynth('B4', '32n', now);
+                    this.triggerSynth('F5', '32n', now + 0.07);
+                    this.triggerSynth('D5', '16n', now + 0.14);
+                });
+            },
+
+            // 暗吃踢到鐵板送頭的滑稽下降音效
+            playFail() {
+                this.safePlay(now => {
+                    this.triggerMembrane('E2', '16n', now);
+                    ['G4', 'F#4', 'F4', 'D4'].forEach((n, idx) => {
+                        this.triggerSynth(n, '16n', now + idx * 0.08);
+                    });
+                });
+            },
+
+            playWin() {
+                this.safePlay(now => {
+                    ['C5', 'E5', 'G5', 'C6', 'G5', 'C6'].forEach((n, i) => {
+                        this.triggerSynth(n, '16n', now + i * 0.1);
+                    });
+                });
+            },
+
+            playLose() {
+                this.safePlay(now => {
+                    ['G4', 'F#4', 'F4', 'E4'].forEach((n, i) => {
+                        this.triggerSynth(n, '8n', now + i * 0.18);
+                    });
+                });
+            }
+        };
+
+        // 4. 遊戲全域狀態
+        const state = {
+            mode: 'ai', // 'ai' | 'pvp'
+            board: [], // 4x8 二維陣列
+            currentTurn: 1, // 1: 玩家1, 2: AI 或 玩家2
+            playerColors: { 1: null, 2: null }, // 'red' | 'black'
+            selected: null, // { r, c }
+            validMoves: [], // [{ r, c, type: 'move' | 'capture' | 'blind-capture' }]
+            lastMove: null, // { fromR, fromC, toR, toC, flipR, flipC }
+            deadPieces: { red: [], black: [] },
+            chainPiece: null, // 連吃中的棋子 { r, c }
+            chainCount: 0, // 本回合連殺次數
+            peekLeft: 1,
+            undoLeft: 2,
+            peekMode: false,
+            peekingCell: null, // { r, c }
+            peekTimer: null,
+            history: [],
+            aiThinking: false,
+            gameOver: false
+        };
+
+        // 5. DOM 元素參考
+        const elBoard = document.getElementById('board');
+        const elBoardWrapper = document.getElementById('board-wrapper');
+        const elFxLayer = document.getElementById('fx-layer');
+        const elChatBubble = document.getElementById('chat-bubble');
+        const elOpponentAvatar = document.getElementById('opponent-avatar');
+        const elOpponentName = document.getElementById('opponent-name');
+        const elTurnBadge = document.getElementById('turn-badge');
+        const elPanelP1 = document.getElementById('panel-p1');
+        const elPanelP2 = document.getElementById('panel-p2');
+        const elP1Dot = document.getElementById('p1-color-dot');
+        const elP2Dot = document.getElementById('p2-color-dot');
+        const elP1Label = document.getElementById('p1-label');
+        const elP2Label = document.getElementById('p2-label');
+        const elP1Sub = document.getElementById('p1-sub');
+        const elP2Sub = document.getElementById('p2-sub');
+        const elP1Score = document.getElementById('p1-score');
+        const elP2Score = document.getElementById('p2-score');
+        const elChainBanner = document.getElementById('chain-banner');
+        const elChainBannerText = document.getElementById('chain-banner-text');
+        const elBtnStopChain = document.getElementById('btn-stop-chain');
+        const elDeadRed = document.getElementById('dead-red');
+        const elDeadBlack = document.getElementById('dead-black');
+        const elDeadRedCount = document.getElementById('dead-red-count');
+        const elDeadBlackCount = document.getElementById('dead-black-count');
+        const elPieceInfo = document.getElementById('piece-info-bar');
+
+        const btnMode = document.getElementById('btn-mode');
+        const btnSound = document.getElementById('btn-sound');
+        const btnRules = document.getElementById('btn-rules');
+        const btnRestart = document.getElementById('btn-restart');
+        const btnPeek = document.getElementById('skill-peek');
+        const btnUndo = document.getElementById('skill-undo');
+        const btnTaunt = document.getElementById('skill-taunt');
+        const btnSurrender = document.getElementById('skill-surrender');
+        const elPeekCount = document.getElementById('peek-count');
+        const elUndoCount = document.getElementById('undo-count');
+
+        const modalRules = document.getElementById('modal-rules');
+        const modalGameOver = document.getElementById('modal-gameover');
+        const elGameOverEmoji = document.getElementById('gameover-emoji');
+        const elGameOverTitle = document.getElementById('gameover-title');
+        const elGameOverDesc = document.getElementById('gameover-desc');
+
+        // 6. 工具函式
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function setDialogue(text, face = null) {
+            elChatBubble.textContent = text;
+            if (face) {
+                elOpponentAvatar.textContent = face;
+                elOpponentAvatar.style.transform = 'scale(1.16) rotate(-5deg)';
+                setTimeout(() => {
+                    elOpponentAvatar.style.transform = 'scale(1) rotate(0deg)';
+                }, 240);
+            }
+        }
+
+        function shakeBoard() {
+            elBoardWrapper.classList.remove('shake-it');
+            void elBoardWrapper.offsetWidth;
+            elBoardWrapper.classList.add('shake-it');
+        }
+
+        function spawnComicText(r, c, text, colorClass = 'text-yellow-300') {
+            try {
+                const cellEl = elBoard.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+                if (!cellEl) return;
+                const boardRect = elBoardWrapper.getBoundingClientRect();
+                const cellRect = cellEl.getBoundingClientRect();
+                const sc = window.__stageScale || 1;
+                const x = (cellRect.left - boardRect.left + cellRect.width / 2) / sc;
+                const y = (cellRect.top - boardRect.top + cellRect.height / 2) / sc;
+
+                const popup = document.createElement('div');
+                popup.className = `comic-popup text-base sm:text-xl ${colorClass}`;
+                popup.style.left = `${x}px`;
+                popup.style.top = `${y}px`;
+                popup.textContent = text;
+
+                elFxLayer.appendChild(popup);
+                setTimeout(() => popup.remove(), 1300);
+            } catch (err) {
+                console.warn('漫畫特效生成失敗:', err);
+            }
+        }
+
+        // 7. 遊戲初始化與核心規則判定
+        function initGame() {
+            if (state.peekTimer) {
+                clearTimeout(state.peekTimer);
+                state.peekTimer = null;
+            }
+
+            // 建立 32 顆棋子並 Fisher-Yates 洗牌
+            const deck = [];
+            let uid = 1;
+            ['red', 'black'].forEach(color => {
+                PIECE_DEFS[color].forEach(def => {
+                    for (let i = 0; i < def.count; i++) {
+                        deck.push({
+                            id: uid++,
+                            color,
+                            type: def.type,
+                            rank: def.rank,
+                            title: def.title,
+                            emoji: def.emoji,
+                            flipped: false,
+                            justFlipped: false
+                        });
+                    }
+                });
+            });
+
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+
+            state.board = [];
+            let idx = 0;
+            for (let r = 0; r < ROWS; r++) {
+                const row = [];
+                for (let c = 0; c < COLS; c++) {
+                    row.push(deck[idx++]);
+                }
+                state.board.push(row);
+            }
+
+            state.currentTurn = 1;
+            state.playerColors = { 1: null, 2: null };
+            state.selected = null;
+            state.validMoves = [];
+            state.lastMove = null;
+            state.deadPieces = { red: [], black: [] };
+            state.chainPiece = null;
+            state.chainCount = 0;
+            state.peekLeft = 1;
+            state.undoLeft = 2;
+            state.peekMode = false;
+            state.peekingCell = null;
+            state.history = [];
+            state.aiThinking = false;
+            state.gameOver = false;
+
+            modalGameOver.classList.add('hidden');
+            modalGameOver.classList.remove('flex');
+
+            elOpponentName.textContent = state.mode === 'ai' ? '嘴砲AI「阿棋伯」' : '雙人互毆模式';
+            setDialogue(pickRandom(COMEDY_LINES.start), '😏');
+            elPieceInfo.textContent = '💡 點擊綠色暗棋翻牌，或點擊自己的棋子移動／吃子／紫框🎲暗吃！';
+
+            renderAll();
+        }
+
+        // 一般棋子（非炮）的吃子階級判定
+        function canRankCapture(attacker, defender) {
+            if (!attacker || !defender || attacker.color === defender.color) return false;
+            if (attacker.rank === 1 && defender.rank === 7) return true; // 兵吃帥、卒吃將
+            if (attacker.rank === 7 && defender.rank === 1) return false; // 帥不能吃卒、將不能吃兵
+            return attacker.rank >= defender.rank;
+        }
+
+        // 計算指定格子棋子的所有合法移動與吃子目標（含暗吃）
+        function getValidMoves(r, c, customBoard = state.board) {
+            const p = customBoard[r][c];
+            if (!p || !p.flipped) return [];
+
+            const moves = [];
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+            // 1. 相鄰四方向：空位移動、非炮棋子明吃與暗吃
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+
+                const target = customBoard[nr][nc];
+                if (!target) {
+                    moves.push({ r: nr, c: nc, type: 'move' });
+                } else if (p.rank !== 2) {
+                    if (!target.flipped) {
+                        // 未翻開暗棋：可進行「暗吃」賭命
+                        moves.push({ r: nr, c: nc, type: 'blind-capture' });
+                    } else if (target.color !== p.color && canRankCapture(p, target)) {
+                        moves.push({ r: nr, c: nc, type: 'capture' });
+                    }
+                }
+            }
+
+            // 2. 炮/包 特殊隔山打牛：同一行/列必須剛好隔一顆棋子（無論翻開與否），支援明轟與暗轟
+            if (p.rank === 2) {
+                for (const [dr, dc] of dirs) {
+                    let nr = r + dr;
+                    let nc = c + dc;
+                    let screenCount = 0;
+
+                    while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                        const cell = customBoard[nr][nc];
+                        if (cell) {
+                            screenCount++;
+                            if (screenCount === 2) {
+                                if (!cell.flipped) {
+                                    moves.push({ r: nr, c: nc, type: 'blind-capture' });
+                                } else if (cell.color !== p.color) {
+                                    moves.push({ r: nr, c: nc, type: 'capture' });
+                                }
+                                break;
+                            }
+                        }
+                        nr += dr;
+                        nc += dc;
+                    }
+                }
+            }
+
+            return moves;
+        }
+
+        // 檢查某方是否還有任何合法操作（翻牌、移動或吃子）
+        function hasAnyLegalAction(playerNum) {
+            const color = state.playerColors[playerNum];
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const p = state.board[r][c];
+                    if (!p) continue;
+                    if (!p.flipped) return true;
+                    if (color && p.color === color && getValidMoves(r, c).length > 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // 檢查某個位置上的棋子是否處於敵方威脅之下（供 AI 評估風險）
+        function isCellEndangered(r, c, piece, enemyColor, customBoard = state.board) {
+            if (!enemyColor) return false;
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+            // 檢查相鄰敵方棋子
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+                const enemy = customBoard[nr][nc];
+                if (enemy && enemy.flipped && enemy.color === enemyColor && enemy.rank !== 2) {
+                    if (canRankCapture(enemy, piece)) return true;
+                }
+            }
+
+            // 檢查同行/同列是否有敵方炮隔一子瞄準
+            for (const [dr, dc] of dirs) {
+                let nr = r + dr;
+                let nc = c + dc;
+                let count = 0;
+                while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                    const cell = customBoard[nr][nc];
+                    if (cell) {
+                        count++;
+                        if (count === 2) {
+                            if (cell.flipped && cell.color === enemyColor && cell.rank === 2) {
+                                return true;
+                            }
+                            break;
+                        }
+                    }
+                    nr += dr;
+                    nc += dc;
+                }
+            }
+            return false;
+        }
+
+        // 儲存局面快照供悔棋使用
+        function saveSnapshot() {
+            const snapshot = {
+                board: state.board.map(row => row.map(p => (p ? { ...p, justFlipped: false } : null))),
+                currentTurn: state.currentTurn,
+                playerColors: { ...state.playerColors },
+                lastMove: state.lastMove ? { ...state.lastMove } : null,
+                deadPieces: {
+                    red: state.deadPieces.red.map(p => ({ ...p })),
+                    black: state.deadPieces.black.map(p => ({ ...p }))
+                },
+                chainPiece: state.chainPiece ? { ...state.chainPiece } : null,
+                chainCount: state.chainCount
+            };
+            state.history.push(snapshot);
+            if (state.history.length > 12) state.history.shift();
+        }
+
+        // 處理棋盤格子點擊
+        function handleCellClick(r, c) {
+            if (state.gameOver || state.aiThinking) return;
+            if (state.mode === 'ai' && state.currentTurn === 2) return;
+
+            const piece = state.board[r][c];
+
+            // 若正在使用「偷瞄一眼」奧步
+            if (state.peekMode) {
+                if (piece && !piece.flipped) {
+                    state.peekMode = false;
+                    state.peekLeft--;
+                    state.peekingCell = { r, c };
+                    SoundFX.playSilly();
+                    setDialogue(pickRandom(COMEDY_LINES.peekUsed), '👀');
+                    spawnComicText(r, c, '偷瞄中 👀', 'text-sky-300');
+                    renderAll();
+
+                    if (state.peekTimer) clearTimeout(state.peekTimer);
+                    state.peekTimer = setTimeout(() => {
+                        state.peekingCell = null;
+                        renderBoard();
+                    }, 2500);
+                } else {
+                    elPieceInfo.textContent = '👀 請點選一顆「還沒翻開的綠色暗棋」來偷瞄喔！';
+                }
+                return;
+            }
+
+            // 若正處於「連吃暴走」狀態，只允許點擊紅框（明吃）或紫框（暗吃）內的下一個目標
+            if (state.chainPiece) {
+                const move = state.validMoves.find(
+                    m => m.r === r && m.c === c && (m.type === 'capture' || m.type === 'blind-capture')
+                );
+                if (move) {
+                    saveSnapshot();
+                    if (move.type === 'blind-capture') {
+                        executeBlindCapture(state.chainPiece.r, state.chainPiece.c, r, c);
+                    } else {
+                        executeMoveOrCapture(state.chainPiece.r, state.chainPiece.c, r, c, 'capture');
+                    }
+                } else {
+                    elPieceInfo.textContent = '🔥 連吃暴走中！請點選紅框必吃或紫框🎲暗吃，或點上方「見好就收」結束回合！';
+                }
+                return;
+            }
+
+            // 若已選中棋子，且點擊目標是合法移動/明吃/暗吃位置
+            if (state.selected) {
+                const targetMove = state.validMoves.find(m => m.r === r && m.c === c);
+                if (targetMove) {
+                    saveSnapshot();
+                    if (targetMove.type === 'blind-capture') {
+                        executeBlindCapture(state.selected.r, state.selected.c, r, c);
+                    } else {
+                        executeMoveOrCapture(state.selected.r, state.selected.c, r, c, targetMove.type);
+                    }
+                    return;
+                }
+                // 再點一次自己取消選中
+                if (state.selected.r === r && state.selected.c === c) {
+                    state.selected = null;
+                    state.validMoves = [];
+                    renderBoard();
+                    return;
+                }
+            }
+
+            // 點擊未翻開的暗棋 -> 翻牌
+            if (piece && !piece.flipped) {
+                saveSnapshot();
+                executeFlip(r, c);
+                return;
+            }
+
+            // 點擊自己陣營已翻開的棋子 -> 選取並顯示可走/可吃/可暗吃格子
+            const myColor = state.playerColors[state.currentTurn];
+            if (piece && piece.flipped && myColor && piece.color === myColor) {
+                state.selected = { r, c };
+                state.validMoves = getValidMoves(r, c);
+                elPieceInfo.textContent = `${piece.emoji} 選中【${piece.type}・${piece.title}】(階級 ${piece.rank}) — ${
+                    state.validMoves.length > 0 ? '綠框可走、紅框必吃、紫框🎲暗吃（再點自己可取消）！' : '目前動彈不得喔！'
+                }`;
+                renderBoard();
+                return;
+            }
+
+            // 點到敵棋或空地且無法移動 -> 取消選取並提示
+            if (piece && piece.flipped && myColor && piece.color !== myColor) {
+                elPieceInfo.textContent = `🚫 那是對手的【${piece.type}・${piece.title}】，別想偷搬別人的棋！`;
+            }
+            state.selected = null;
+            state.validMoves = [];
+            renderBoard();
+        }
+
+        // 執行翻牌動作
+        function executeFlip(r, c) {
+            const p = state.board[r][c];
+            if (!p || p.flipped) return;
+
+            p.flipped = true;
+            p.justFlipped = true;
+            state.selected = null;
+            state.validMoves = [];
+            state.lastMove = { flipR: r, flipC: c };
+
+            SoundFX.playFlip();
+
+            // 若尚未決定陣營，第一張翻開決定雙方顏色
+            if (!state.playerColors[1]) {
+                state.playerColors[state.currentTurn] = p.color;
+                state.playerColors[state.currentTurn === 1 ? 2 : 1] = p.color === 'red' ? 'black' : 'red';
+                spawnComicText(r, c, p.color === 'red' ? '紅軍駕到！🔴' : '黑幫登場！⚫', 'text-amber-300');
+                setDialogue(pickRandom(COMEDY_LINES.firstFlip), '😲');
+            } else if (p.rank === 7) {
+                spawnComicText(r, c, `${p.title}駕到！✨`, 'text-yellow-300');
+                setDialogue(pickRandom(COMEDY_LINES.flipGeneral), '😱');
+            } else if (p.rank === 1) {
+                spawnComicText(r, c, `${p.title}報到！`, 'text-emerald-300');
+                if (Math.random() < 0.5) setDialogue(pickRandom(COMEDY_LINES.flipPawn), '👷');
+            }
+
+            elPieceInfo.textContent = `🃏 翻開了【${p.type}・${p.title}】(階級 ${p.rank})！`;
+            endTurn();
+        }
+
+        // 執行一般移動或明吃動作
+        function executeMoveOrCapture(fromR, fromC, toR, toC, type) {
+            const attacker = state.board[fromR][fromC];
+            const defender = state.board[toR][toC];
+            if (!attacker) return;
+
+            state.board[toR][toC] = attacker;
+            state.board[fromR][fromC] = null;
+            state.selected = null;
+            state.validMoves = [];
+            state.lastMove = { fromR, fromC, toR, toC };
+
+            if (type === 'capture' && defender) {
+                state.deadPieces[defender.color].push(defender);
+                state.chainCount++;
+
+                const isAI = state.mode === 'ai' && state.currentTurn === 2;
+
+                if (state.chainCount >= 2) {
+                    SoundFX.playCombo(state.chainCount);
+                    shakeBoard();
+                    const comboIdx = Math.min(state.chainCount - 2, COMEDY_LINES.chainCombo.length - 1);
+                    spawnComicText(toR, toC, `${state.chainCount}連殺暴走！🔥`, 'text-amber-300');
+                    setDialogue(isAI ? pickRandom(COMEDY_LINES.aiChain) : COMEDY_LINES.chainCombo[comboIdx], isAI ? '😈' : '🤯');
+                } else if (attacker.rank === 1 && defender.rank === 7) {
+                    SoundFX.playEpic();
+                    shakeBoard();
+                    spawnComicText(toR, toC, '社畜逆襲！🔥', 'text-rose-400');
+                    setDialogue(pickRandom(COMEDY_LINES.pawnEatGeneral), '🤯');
+                } else if (attacker.rank === 2) {
+                    SoundFX.playCannon();
+                    shakeBoard();
+                    spawnComicText(toR, toC, '隔山轟殺！💥', 'text-orange-300');
+                    setDialogue(pickRandom(COMEDY_LINES.cannonCapture), '💣');
+                } else if (attacker.rank === defender.rank) {
+                    SoundFX.playCapture();
+                    spawnComicText(toR, toC, '同行相忌！⚔️', 'text-yellow-300');
+                    setDialogue(pickRandom(COMEDY_LINES.sameRankCapture), '😤');
+                } else if (defender.rank >= 5) {
+                    SoundFX.playCapture();
+                    shakeBoard();
+                    spawnComicText(toR, toC, `痛失【${defender.type}】！`, 'text-rose-300');
+                    setDialogue(
+                        isAI ? pickRandom(COMEDY_LINES.aiEatBig) : pickRandom(COMEDY_LINES.aiLostBig),
+                        isAI ? '🤣' : '😱'
+                    );
+                } else {
+                    SoundFX.playCapture();
+                    spawnComicText(toR, toC, '領便當囉！🍱', 'text-amber-200');
+                    setDialogue(pickRandom(COMEDY_LINES.normalCapture), isAI ? '😏' : '😬');
+                }
+
+                elPieceInfo.textContent = `💥 【${attacker.type}・${attacker.title}】一口吃掉了【${defender.type}・${defender.title}】！`;
+
+                // 若對手已全滅，直接結算勝負
+                const redLeft = 16 - state.deadPieces.red.length;
+                const blackLeft = 16 - state.deadPieces.black.length;
+                if (redLeft === 0 || blackLeft === 0) {
+                    endTurn();
+                    return;
+                }
+
+                // 檢查同一顆棋子在新位置是否還能「連吃」（包含明吃與暗吃）
+                const nextCaptures = getValidMoves(toR, toC).filter(m => m.type === 'capture' || m.type === 'blind-capture');
+                if (nextCaptures.length > 0) {
+                    state.chainPiece = { r: toR, c: toC };
+                    state.selected = { r: toR, c: toC };
+                    state.validMoves = nextCaptures;
+                    renderAll();
+
+                    if (state.mode === 'ai' && state.currentTurn === 2) {
+                        state.aiThinking = true;
+                        renderHUD();
+                        setTimeout(() => runAIChainTurn(), 750);
+                    } else {
+                        if (state.chainCount === 1) {
+                            setDialogue(pickRandom(COMEDY_LINES.chainReady), '🔥');
+                        }
+                        elPieceInfo.textContent = `🔥 【${attacker.type}・${attacker.title}】觸發連吃！點紅框必吃、紫框🎲暗吃，或點「見好就收」！`;
+                    }
+                    return;
+                }
+            } else {
+                SoundFX.playMove();
+                if (Math.random() < 0.35) {
+                    setDialogue(pickRandom(COMEDY_LINES.moveBoring), '🤔');
+                }
+            }
+
+            endTurn();
+        }
+
+        // 執行「暗吃（盲狙）」動作：先翻開目標暗棋，再依結果判定收編、誤認自己人或踢鐵板送頭
+        function executeBlindCapture(fromR, fromC, toR, toC) {
+            const attacker = state.board[fromR][fromC];
+            const defender = state.board[toR][toC];
+            if (!attacker || !defender || defender.flipped) return;
+
+            // 先翻開暗棋揭曉真相
+            defender.flipped = true;
+            defender.justFlipped = true;
+            state.selected = null;
+            state.validMoves = [];
+
+            // 情況 1：翻到自己人！急煞車不互殺，直接結束回合
+            if (defender.color === attacker.color) {
+                state.lastMove = { flipR: toR, flipC: toC };
+                SoundFX.playSilly();
+                spawnComicText(toR, toC, '哎呀自己人！😅', 'text-sky-300');
+                setDialogue(pickRandom(COMEDY_LINES.blindFriendly), '😅');
+                elPieceInfo.textContent = `😅 暗吃翻到自家【${defender.type}・${defender.title}】，差點變內鬼，急忙收手！`;
+                endTurn();
+                return;
+            }
+
+            // 判定攻擊方是否能吃掉翻開的敵棋（炮隔山通吃，其餘照階級與兵吃將規則）
+            const canWin = attacker.rank === 2 || canRankCapture(attacker, defender);
+
+            if (canWin) {
+                // 情況 2：暗吃成功！收編敵棋並可觸發連吃
+                state.board[toR][toC] = attacker;
+                state.board[fromR][fromC] = null;
+                state.lastMove = { fromR, fromC, toR, toC };
+                state.deadPieces[defender.color].push(defender);
+                state.chainCount++;
+
+                if (state.chainCount >= 2) {
+                    SoundFX.playCombo(state.chainCount);
+                    shakeBoard();
+                    const comboIdx = Math.min(state.chainCount - 2, COMEDY_LINES.chainCombo.length - 1);
+                    spawnComicText(toR, toC, `盲狙${state.chainCount}連殺！🔥`, 'text-fuchsia-300');
+                    setDialogue(COMEDY_LINES.chainCombo[comboIdx], '🤯');
+                } else if (attacker.rank === 1 && defender.rank === 7) {
+                    SoundFX.playEpic();
+                    shakeBoard();
+                    spawnComicText(toR, toC, '盲狙社畜逆襲！🔥', 'text-rose-400');
+                    setDialogue(pickRandom(COMEDY_LINES.pawnEatGeneral), '🤯');
+                } else if (attacker.rank === 2) {
+                    SoundFX.playCannon();
+                    shakeBoard();
+                    spawnComicText(toR, toC, '盲砲轟殺！💥', 'text-fuchsia-300');
+                    setDialogue(pickRandom(COMEDY_LINES.blindCannonSuccess), '💣');
+                } else {
+                    SoundFX.playCapture();
+                    shakeBoard();
+                    spawnComicText(toR, toC, `暗吃【${defender.type}】成功！🎯`, 'text-fuchsia-300');
+                    setDialogue(pickRandom(COMEDY_LINES.blindSuccess), '🎯');
+                }
+
+                elPieceInfo.textContent = `🎯 暗吃成功！【${attacker.type}】精準收編了藏在暗處的【${defender.type}・${defender.title}】！`;
+
+                const redLeft = 16 - state.deadPieces.red.length;
+                const blackLeft = 16 - state.deadPieces.black.length;
+                if (redLeft === 0 || blackLeft === 0) {
+                    endTurn();
+                    return;
+                }
+
+                // 檢查是否還能繼續連吃（含明吃與暗吃）
+                const nextCaptures = getValidMoves(toR, toC).filter(m => m.type === 'capture' || m.type === 'blind-capture');
+                if (nextCaptures.length > 0) {
+                    state.chainPiece = { r: toR, c: toC };
+                    state.selected = { r: toR, c: toC };
+                    state.validMoves = nextCaptures;
+                    renderAll();
+
+                    if (state.mode === 'ai' && state.currentTurn === 2) {
+                        state.aiThinking = true;
+                        renderHUD();
+                        setTimeout(() => runAIChainTurn(), 750);
+                    } else {
+                        if (state.chainCount === 1) {
+                            setDialogue(pickRandom(COMEDY_LINES.chainReady), '🔥');
+                        }
+                        elPieceInfo.textContent = `🔥 【${attacker.type}・${attacker.title}】連吃暴走中！點紅框必吃、紫框🎲暗吃，或點「見好就收」！`;
+                    }
+                    return;
+                }
+
+                endTurn();
+            } else {
+                // 情況 3：踢到鐵板！攻擊方撞上更強敵人直接送頭陣亡，敵方留在原地
+                state.board[fromR][fromC] = null;
+                state.lastMove = { fromR, fromC, toR, toC };
+                state.deadPieces[attacker.color].push(attacker);
+
+                SoundFX.playFail();
+                shakeBoard();
+                spawnComicText(toR, toC, `踢到【${defender.type}】送頭！💀`, 'text-rose-400');
+                setDialogue(pickRandom(COMEDY_LINES.blindFail), '🤣');
+                elPieceInfo.textContent = `💀 慘啦！【${attacker.type}】暗吃踢到鐵板【${defender.type}・${defender.title}】，當場原地送頭！`;
+
+                endTurn();
+            }
+        }
+
+        // 玩家或 AI 主動結束連吃（「見好就收」）
+        function stopChainCapture() {
+            if (!state.chainPiece || state.gameOver) return;
+            state.chainPiece = null;
+            state.chainCount = 0;
+            state.selected = null;
+            state.validMoves = [];
+            SoundFX.playMove();
+            setDialogue(pickRandom(COMEDY_LINES.chainStop), '😌');
+            endTurn();
+        }
+
+        // 回合結束與勝負檢查
+        function endTurn() {
+            state.chainPiece = null;
+            state.chainCount = 0;
+
+            const redLeft = 16 - state.deadPieces.red.length;
+            const blackLeft = 16 - state.deadPieces.black.length;
+
+            if (redLeft === 0 || blackLeft === 0) {
+                const winnerColor = redLeft > 0 ? 'red' : 'black';
+                const winnerNum = state.playerColors[1] === winnerColor ? 1 : 2;
+                triggerGameOver(winnerNum, '全數殲滅對手！');
+                return;
+            }
+
+            // 切換回合
+            state.currentTurn = state.currentTurn === 1 ? 2 : 1;
+
+            // 檢查下一回合玩家是否無路可走（困斃）
+            if (!hasAnyLegalAction(state.currentTurn)) {
+                const winnerNum = state.currentTurn === 1 ? 2 : 1;
+                triggerGameOver(winnerNum, '對手被團團圍住動彈不得（困斃）！');
+                return;
+            }
+
+            renderAll();
+
+            // 若輪到 AI，延遲一下讓玩家看清楚上一步
+            if (state.mode === 'ai' && state.currentTurn === 2 && !state.gameOver) {
+                state.aiThinking = true;
+                renderHUD();
+                setTimeout(() => runAITurn(), 680);
+            }
+        }
+
+        // 8. 嘴砲 AI「阿棋伯」思考引擎
+        function runAITurn() {
+            if (state.gameOver) return;
+            state.aiThinking = false;
+
+            const aiColor = state.playerColors[2];
+            const enemyColor = state.playerColors[1];
+            const candidates = [];
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const p = state.board[r][c];
+                    if (!p) continue;
+
+                    // 選項 A：翻開暗棋
+                    if (!p.flipped) {
+                        let score = 15 + Math.random() * 8;
+                        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+                        for (const [dr, dc] of dirs) {
+                            const nr = r + dr;
+                            const nc = c + dc;
+                            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                                const nb = state.board[nr][nc];
+                                if (nb && nb.flipped && nb.color === enemyColor && nb.rank >= 5) {
+                                    score -= 4;
+                                }
+                            }
+                        }
+                        candidates.push({ action: 'flip', r, c, score });
+                        continue;
+                    }
+
+                    // 選項 B：移動、明吃或暗吃
+                    if (aiColor && p.color === aiColor) {
+                        const moves = getValidMoves(r, c);
+                        for (const m of moves) {
+                            let score = 0;
+                            if (m.type === 'capture') {
+                                const target = state.board[m.r][m.c];
+                                score = 40 + target.rank * 16;
+                                if (p.rank === 1 && target.rank === 7) score += 90;
+                                if (p.rank === 2) score += 15;
+                            } else if (m.type === 'blind-capture') {
+                                // 暗吃評估：炮盲轟零風險超賺，大子偶爾敢賭，小子盡量別送頭
+                                if (p.rank === 2) {
+                                    score = 32 + Math.random() * 10;
+                                } else if (p.rank >= 6) {
+                                    score = 20 + Math.random() * 10;
+                                } else {
+                                    score = 4 + Math.random() * 8;
+                                }
+                            } else {
+                                score = 6 + Math.random() * 6;
+                                if (isCellEndangered(r, c, p, enemyColor)) {
+                                    score += p.rank * 12;
+                                }
+                            }
+
+                            const simBoard = state.board.map(row => row.slice());
+                            simBoard[m.r][m.c] = p;
+                            simBoard[r][c] = null;
+                            if (isCellEndangered(m.r, m.c, p, enemyColor, simBoard)) {
+                                score -= p.rank * 11;
+                            }
+
+                            candidates.push({
+                                action: m.type,
+                                fromR: r,
+                                fromC: c,
+                                toR: m.r,
+                                toC: m.c,
+                                score
+                            });
+                        }
+                    }
+                }
+            }
+
+            if (candidates.length === 0) {
+                triggerGameOver(1, '阿棋伯已經無棋可走啦！');
+                return;
+            }
+
+            candidates.sort((a, b) => b.score - a.score);
+            const best = candidates[0];
+
+            if (best.action === 'flip') {
+                executeFlip(best.r, best.c);
+            } else if (best.action === 'blind-capture') {
+                setDialogue(pickRandom(COMEDY_LINES.aiBlind), '🎲');
+                executeBlindCapture(best.fromR, best.fromC, best.toR, best.toC);
+            } else {
+                executeMoveOrCapture(best.fromR, best.fromC, best.toR, best.toC, best.action);
+            }
+        }
+
+        // AI 連吃決策：評估是否要繼續連殺（含暗吃），或見好就收
+        function runAIChainTurn() {
+            if (state.gameOver || !state.chainPiece) return;
+            const { r, c } = state.chainPiece;
+            const p = state.board[r][c];
+            const enemyColor = state.playerColors[1];
+            const captures = state.validMoves.filter(m => m.type === 'capture' || m.type === 'blind-capture');
+
+            state.aiThinking = false;
+
+            if (!p || captures.length === 0) {
+                stopChainCapture();
+                return;
+            }
+
+            let bestMove = null;
+            let bestScore = -999;
+
+            for (const m of captures) {
+                let score = 0;
+                if (m.type === 'blind-capture') {
+                    score = p.rank === 2 ? 28 : (p.rank >= 6 ? 12 : -15);
+                } else {
+                    const target = state.board[m.r][m.c];
+                    score = 20 + target.rank * 15;
+                    if (p.rank === 1 && target.rank === 7) score += 80;
+                }
+
+                const simBoard = state.board.map(row => row.slice());
+                simBoard[m.r][m.c] = p;
+                simBoard[r][c] = null;
+
+                if (isCellEndangered(m.r, m.c, p, enemyColor, simBoard)) {
+                    score -= p.rank * 12;
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = m;
+                }
+            }
+
+            if (bestMove && bestScore > 0) {
+                if (bestMove.type === 'blind-capture') {
+                    setDialogue(pickRandom(COMEDY_LINES.aiBlind), '🎲');
+                    executeBlindCapture(r, c, bestMove.r, bestMove.c);
+                } else {
+                    setDialogue(pickRandom(COMEDY_LINES.aiChain), '😈');
+                    executeMoveOrCapture(r, c, bestMove.r, bestMove.c, 'capture');
+                }
+            } else {
+                stopChainCapture();
+            }
+        }
+
+        // 觸發勝負結算
+        function triggerGameOver(winnerNum, reason) {
+            state.gameOver = true;
+            state.aiThinking = false;
+            state.chainPiece = null;
+            state.selected = null;
+            state.validMoves = [];
+            renderAll();
+
+            if (state.mode === 'ai') {
+                if (winnerNum === 1) {
+                    SoundFX.playWin();
+                    elGameOverEmoji.textContent = '🏆';
+                    elGameOverTitle.textContent = '恭喜你大獲全勝！';
+                    elGameOverDesc.textContent = `${reason} 阿棋伯已經哭著跑去幫你買半糖少冰珍奶了！`;
+                    setDialogue('「嗚嗚嗚…今天只是手氣不好，有種再來一盤！」', '😭');
+                } else {
+                    SoundFX.playLose();
+                    elGameOverEmoji.textContent = '🤣';
+                    elGameOverTitle.textContent = '阿棋伯笑到最後！';
+                    elGameOverDesc.textContent = `${reason} 願賭服輸，珍奶記得加波霸喔！`;
+                    setDialogue('「哈哈哈哈！薑還是老的辣，謝謝老闆請客！」', '😎');
+                }
+            } else {
+                SoundFX.playWin();
+                elGameOverEmoji.textContent = '🎉';
+                elGameOverTitle.textContent = `玩家 ${winnerNum} 獲勝！`;
+                elGameOverDesc.textContent = `${reason} 輸的那位快去買飲料賠罪吧！`;
+            }
+
+            modalGameOver.classList.remove('hidden');
+            modalGameOver.classList.add('flex');
+        }
+
+        // 9. 畫面渲染函式
+        function renderAll() {
+            renderBoard();
+            renderHUD();
+            renderDeadPieces();
+        }
+
+        function renderBoard() {
+            elBoard.innerHTML = '';
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const p = state.board[r][c];
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+                    cell.className = 'board-cell relative aspect-square rounded-xl p-1 sm:p-1.5 flex items-center justify-center focus:outline-none';
+
+                    // 標記最後一步
+                    if (state.lastMove) {
+                        const lm = state.lastMove;
+                        if (
+                            (lm.flipR === r && lm.flipC === c) ||
+                            (lm.fromR === r && lm.fromC === c) ||
+                            (lm.toR === r && lm.toC === c)
+                        ) {
+                            cell.classList.add('cell-last-move');
+                        }
+                    }
+
+                    // 標記可移動、可明吃或可暗吃目標
+                    const moveHint = state.validMoves.find(m => m.r === r && m.c === c);
+                    if (moveHint) {
+                        if (moveHint.type === 'capture') {
+                            cell.classList.add('cell-attackable');
+                        } else if (moveHint.type === 'blind-capture') {
+                            cell.classList.add('cell-blind-attack');
+                        } else {
+                            cell.classList.add('cell-movable');
+                        }
+                    }
+
+                    if (p) {
+                        const isPeeking = state.peekingCell && state.peekingCell.r === r && state.peekingCell.c === c;
+                        const pieceEl = document.createElement('div');
+                        pieceEl.className = 'chess-piece w-full h-full rounded-full flex flex-col items-center justify-center leading-none select-none';
+
+                        if (!p.flipped && !isPeeking) {
+                            pieceEl.classList.add('piece-hidden');
+                            if (moveHint && moveHint.type === 'blind-capture') {
+                                pieceEl.innerHTML = `
+                                    <span class="text-base sm:text-xl leading-none">🎲</span>
+                                    <span class="text-[9px] sm:text-[10px] font-black text-purple-100 mt-0.5 leading-none">暗吃</span>
+                                `;
+                            } else {
+                                pieceEl.innerHTML = `<span class="text-lg sm:text-2xl opacity-90">❓</span>`;
+                            }
+                        } else {
+                            pieceEl.classList.add(p.color === 'red' ? 'piece-red' : 'piece-black');
+                            if (isPeeking) pieceEl.classList.add('piece-peeking');
+                            if (p.justFlipped) {
+                                pieceEl.classList.add('animate-flip-pop');
+                                p.justFlipped = false;
+                            }
+                            if (state.selected && state.selected.r === r && state.selected.c === c) {
+                                pieceEl.classList.add('piece-selected');
+                            }
+
+                            pieceEl.innerHTML = `
+                                <span class="text-xl sm:text-2xl font-black leading-none">${p.type}</span>
+                                <span class="text-[9px] sm:text-[10px] font-bold opacity-80 mt-0.5 leading-none">${p.emoji}${p.rank}</span>
+                            `;
+                        }
+                        cell.appendChild(pieceEl);
+                    } else if (moveHint && moveHint.type === 'move') {
+                        const dot = document.createElement('span');
+                        dot.className = 'w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-emerald-500/70 shadow-sm';
+                        cell.appendChild(dot);
+                    }
+
+                    cell.addEventListener('click', () => handleCellClick(r, c));
+                    elBoard.appendChild(cell);
+                }
+            }
+        }
+
+        function renderHUD() {
+            const c1 = state.playerColors[1];
+            const c2 = state.playerColors[2];
+            const redLeft = 16 - state.deadPieces.red.length;
+            const blackLeft = 16 - state.deadPieces.black.length;
+
+            const p1Name = state.mode === 'ai' ? '你' : '玩家 1';
+            const p2Name = state.mode === 'ai' ? '嘴砲AI' : '玩家 2';
+
+            elP1Label.textContent = c1 ? `${p1Name} (${c1 === 'red' ? '紅軍' : '黑幫'})` : `${p1Name} (未分陣營)`;
+            elP2Label.textContent = c2 ? `${p2Name} (${c2 === 'red' ? '紅軍' : '黑幫'})` : `${p2Name} (未分陣營)`;
+
+            elP1Dot.className = `w-4 h-4 rounded-full border-2 shrink-0 ${
+                c1 === 'red' ? 'bg-red-500 border-red-700' : c1 === 'black' ? 'bg-slate-800 border-slate-950' : 'bg-slate-300 border-slate-500'
+            }`;
+            elP2Dot.className = `w-4 h-4 rounded-full border-2 shrink-0 ${
+                c2 === 'red' ? 'bg-red-500 border-red-700' : c2 === 'black' ? 'bg-slate-800 border-slate-950' : 'bg-slate-300 border-slate-500'
+            }`;
+
+            const p1Left = c1 ? (c1 === 'red' ? redLeft : blackLeft) : 16;
+            const p2Left = c2 ? (c2 === 'red' ? redLeft : blackLeft) : 16;
+            elP1Score.textContent = p1Left;
+            elP2Score.textContent = p2Left;
+            elP1Sub.textContent = `剩餘 ${p1Left} 子`;
+            elP2Sub.textContent = `剩餘 ${p2Left} 子`;
+
+            // 高亮目前行動方
+            elPanelP1.classList.toggle('border-amber-500', state.currentTurn === 1 && !state.gameOver);
+            elPanelP1.classList.toggle('ring-2', state.currentTurn === 1 && !state.gameOver);
+            elPanelP1.classList.toggle('ring-amber-300', state.currentTurn === 1 && !state.gameOver);
+
+            elPanelP2.classList.toggle('border-amber-500', state.currentTurn === 2 && !state.gameOver);
+            elPanelP2.classList.toggle('ring-2', state.currentTurn === 2 && !state.gameOver);
+            elPanelP2.classList.toggle('ring-amber-300', state.currentTurn === 2 && !state.gameOver);
+
+            // 回合徽章
+            if (state.gameOver) {
+                elTurnBadge.textContent = '對戰結束！';
+                elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-slate-600 text-white shadow-sm';
+            } else if (state.aiThinking) {
+                elTurnBadge.textContent = '阿棋伯絞盡腦汁中…';
+                elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-amber-500 text-white shadow-sm animate-pulse';
+            } else if (state.currentTurn === 1) {
+                elTurnBadge.textContent = state.chainPiece ? '🔥 你正在連吃暴走！' : `輪到${p1Name}行動！`;
+                elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-emerald-600 text-white shadow-sm';
+            } else {
+                elTurnBadge.textContent = state.chainPiece ? '🔥 玩家 2 連吃暴走！' : `輪到${p2Name}行動！`;
+                elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-rose-600 text-white shadow-sm';
+            }
+
+            // 技能按鈕狀態
+            elPeekCount.textContent = state.peekLeft;
+            elUndoCount.textContent = state.undoLeft;
+            btnPeek.disabled = state.gameOver || state.aiThinking || state.peekLeft <= 0 || Boolean(state.chainPiece);
+            btnUndo.disabled = state.gameOver || state.aiThinking || state.undoLeft <= 0 || state.history.length === 0;
+            btnSurrender.disabled = state.gameOver || state.aiThinking;
+
+            btnPeek.classList.toggle('ring-4', state.peekMode);
+            btnPeek.classList.toggle('ring-yellow-300', state.peekMode);
+
+            // 連吃暴走控制條顯示（僅輪到人類玩家且處於連吃時顯示）
+            const showChainBanner = Boolean(state.chainPiece && !state.gameOver && !(state.mode === 'ai' && state.currentTurn === 2));
+            if (showChainBanner) {
+                elChainBanner.classList.remove('hidden');
+                elChainBanner.classList.add('flex');
+                elChainBannerText.textContent = `連吃暴走中！（目前 ${state.chainCount} 殺）點紅框必吃／紫框🎲暗吃，或見好就收！`;
+            } else {
+                elChainBanner.classList.add('hidden');
+                elChainBanner.classList.remove('flex');
+            }
+        }
+
+        function renderDeadPieces() {
+            elDeadRedCount.textContent = state.deadPieces.red.length;
+            elDeadBlackCount.textContent = state.deadPieces.black.length;
+
+            elDeadRed.innerHTML = state.deadPieces.red
+                .map(p => `<span class="inline-flex shrink-0 items-center justify-center w-[19px] h-[19px] text-[11px] rounded-full bg-red-100 border border-red-400 text-red-700 text-xs font-black" title="${p.title}">${p.type}</span>`)
+                .join('');
+
+            elDeadBlack.innerHTML = state.deadPieces.black
+                .map(p => `<span class="inline-flex shrink-0 items-center justify-center w-[19px] h-[19px] text-[11px] rounded-full bg-slate-200 border border-slate-500 text-slate-900 text-xs font-black" title="${p.title}">${p.type}</span>`)
+                .join('');
+        }
+
+        // 10. 技能與按鈕事件綁定
+        function performUndo() {
+            if (state.gameOver || state.aiThinking || state.undoLeft <= 0 || state.history.length === 0) return;
+
+            const snap = state.history.pop();
+            state.board = snap.board;
+            state.currentTurn = snap.currentTurn;
+            state.playerColors = snap.playerColors;
+            state.lastMove = snap.lastMove;
+            state.deadPieces = snap.deadPieces;
+            state.chainPiece = snap.chainPiece;
+            state.chainCount = snap.chainCount;
+            state.undoLeft--;
+            state.peekMode = false;
+
+            if (state.chainPiece) {
+                state.selected = { ...state.chainPiece };
+                state.validMoves = getValidMoves(state.chainPiece.r, state.chainPiece.c).filter(
+                    m => m.type === 'capture' || m.type === 'blind-capture'
+                );
+            } else {
+                state.selected = null;
+                state.validMoves = [];
+            }
+
+            SoundFX.playSilly();
+            setDialogue(pickRandom(COMEDY_LINES.undoUsed), '😒');
+            elPieceInfo.textContent = '⏪ 已發動「手滑悔棋」，時光倒流成功！';
+            renderAll();
+        }
+
+        function bindEvents() {
+            btnMode.addEventListener('click', () => {
+                state.mode = state.mode === 'ai' ? 'pvp' : 'ai';
+                btnMode.textContent = state.mode === 'ai' ? '🤖 模式：打嘴砲AI' : '👥 模式：雙人互毆';
+                SoundFX.playFlip();
+                initGame();
+            });
+
+            btnSound.addEventListener('click', () => {
+                SoundFX.enabled = !SoundFX.enabled;
+                btnSound.textContent = SoundFX.enabled ? '🔊 音效開' : '🔇 音效關';
+                if (SoundFX.enabled) SoundFX.playFlip();
+            });
+
+            btnRules.addEventListener('click', () => {
+                modalRules.classList.remove('hidden');
+                modalRules.classList.add('flex');
+            });
+
+            const closeRules = () => {
+                modalRules.classList.add('hidden');
+                modalRules.classList.remove('flex');
+            };
+            document.getElementById('close-rules').addEventListener('click', closeRules);
+            document.getElementById('btn-rules-ok').addEventListener('click', closeRules);
+
+            btnRestart.addEventListener('click', () => {
+                SoundFX.playFlip();
+                initGame();
+            });
+
+            document.getElementById('btn-play-again').addEventListener('click', () => {
+                SoundFX.playFlip();
+                initGame();
+            });
+
+            elBtnStopChain.addEventListener('click', stopChainCapture);
+
+            btnPeek.addEventListener('click', () => {
+                if (state.peekLeft <= 0 || state.gameOver || state.aiThinking || state.chainPiece) return;
+                state.peekMode = !state.peekMode;
+                state.selected = null;
+                state.validMoves = [];
+                elPieceInfo.textContent = state.peekMode
+                    ? '👀 偷瞄模式啟動！快點一顆未翻開的綠色暗棋偷看 2.5 秒！'
+                    : '💡 已取消偷瞄模式。';
+                renderAll();
+            });
+
+            btnUndo.addEventListener('click', performUndo);
+
+            btnTaunt.addEventListener('click', () => {
+                const t = pickRandom(COMEDY_LINES.playerTaunts);
+                SoundFX.playSilly();
+                setDialogue(`${t.p}  阿棋伯：${t.ai}`, t.face);
+            });
+
+            btnSurrender.addEventListener('click', () => {
+                if (state.gameOver || state.aiThinking) return;
+                const winner = state.currentTurn === 1 ? 2 : 1;
+                triggerGameOver(winner, '有人受不了嘴砲壓力直接舉白旗投降啦！');
+            });
+        }
+
+        // 啟動遊戲
+        window.onload = function () {
+            bindEvents();
+            initGame();
+        };
+    </script>
+</div>
+<script>
+(function(){
+  function fit(){
+    var sc=Math.min(window.innerWidth/1024, window.innerHeight/768);
+    window.__stageScale=sc;
+    document.getElementById('stage').style.setProperty('--stage-scale', sc);
+  }
+  window.addEventListener('resize',fit); window.addEventListener('orientationchange',fit); fit();
+})();
+</script>
+</body>
+</html>

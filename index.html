@@ -349,10 +349,10 @@
         <!-- 搞笑奧步技能列 (放在棋盤外部下方) -->
         <section class="w-[400px] shrink-0 bg-white/90 backdrop-blur rounded-2xl p-2.5 shadow-md border-2 border-amber-900/15 grid grid-cols-2 content-center gap-2">
             <button id="skill-peek" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 text-white text-xs sm:text-sm font-black border-b-2 border-sky-800 flex items-center gap-1.5">
-                👀 偷瞄一眼 <span id="peek-count" class="bg-black/25 px-1.5 py-0.5 rounded-md text-xs">1</span>
+                👀 偷瞄一眼
             </button>
             <button id="skill-undo" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-violet-400 to-violet-600 text-white text-xs sm:text-sm font-black border-b-2 border-violet-800 flex items-center gap-1.5">
-                ⏪ 手滑悔棋 <span id="undo-count" class="bg-black/25 px-1.5 py-0.5 rounded-md text-xs">2</span>
+                ⏪ 手滑悔棋
             </button>
             <button id="skill-taunt" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 text-white text-xs sm:text-sm font-black border-b-2 border-orange-800 flex items-center gap-1.5">
                 💬 聊兩句
@@ -412,8 +412,8 @@
                 <div class="bg-sky-50 p-3 rounded-2xl border border-sky-200">
                     <div class="font-black text-sky-900 mb-1">🃏 搞笑小技能</div>
                     <ul class="list-disc pl-5 space-y-1">
-                        <li><b>👀 偷瞄一眼：</b>每局 1 次，點選一顆未翻開的棋子偷看 2.5 秒（不耗回合）。</li>
-                        <li><b>⏪ 手滑悔棋：</b>每局 2 次，回到上一個回合。</li>
+                        <li><b>👀 偷瞄一眼：</b>不限次數，點選一顆未翻開的棋子偷看 2.5 秒（不耗回合）。</li>
+                        <li><b>⏪ 手滑悔棋：</b>不限次數，回到上一個回合。</li>
                         <li><b>💬 聊兩句：</b>隨時跟阿棋伯聊天，看看他怎麼回！</li>
                     </ul>
                 </div>
@@ -735,8 +735,6 @@
             chainPiece: null, // 連吃中的棋子 { r, c }
             chainCount: 0, // 本回合連殺次數
             rules: loadRules(), // 進階規則開關：{ chain, blind }，預設都關
-            peekLeft: 1,
-            undoLeft: 2,
             peekMode: false,
             peekingCell: null, // { r, c }
             peekTimer: null,
@@ -780,8 +778,6 @@
         const btnUndo = document.getElementById('skill-undo');
         const btnTaunt = document.getElementById('skill-taunt');
         const btnSurrender = document.getElementById('skill-surrender');
-        const elPeekCount = document.getElementById('peek-count');
-        const elUndoCount = document.getElementById('undo-count');
 
         const modalRules = document.getElementById('modal-rules');
         const modalGameOver = document.getElementById('modal-gameover');
@@ -884,8 +880,6 @@
             state.deadPieces = { red: [], black: [] };
             state.chainPiece = null;
             state.chainCount = 0;
-            state.peekLeft = 1;
-            state.undoLeft = 2;
             state.peekMode = false;
             state.peekingCell = null;
             state.history = [];
@@ -1106,7 +1100,6 @@
             if (state.peekMode) {
                 if (piece && !piece.flipped) {
                     state.peekMode = false;
-                    state.peekLeft--;
                     state.peekingCell = { r, c };
                     SoundFX.playSilly();
                     setDialogue(pickRandom(COMEDY_LINES.peekUsed), '👀');
@@ -1788,10 +1781,8 @@
             }
 
             // 技能按鈕狀態
-            elPeekCount.textContent = state.peekLeft;
-            elUndoCount.textContent = state.undoLeft;
-            btnPeek.disabled = state.gameOver || state.aiThinking || state.peekLeft <= 0 || Boolean(state.chainPiece);
-            btnUndo.disabled = state.gameOver || state.aiThinking || state.undoLeft <= 0 || state.history.length === 0;
+            btnPeek.disabled = state.gameOver || state.aiThinking || Boolean(state.chainPiece);
+            btnUndo.disabled = state.gameOver || state.aiThinking || state.history.length === 0;
             btnSurrender.disabled = state.gameOver || state.aiThinking;
 
             btnPeek.classList.toggle('ring-4', state.peekMode);
@@ -1824,7 +1815,7 @@
 
         // 10. 技能與按鈕事件綁定
         function performUndo() {
-            if (state.gameOver || state.aiThinking || state.undoLeft <= 0 || state.history.length === 0) return;
+            if (state.gameOver || state.aiThinking || state.history.length === 0) return;
 
             const snap = state.history.pop();
             state.board = snap.board;
@@ -1834,7 +1825,6 @@
             state.deadPieces = snap.deadPieces;
             state.chainPiece = snap.chainPiece;
             state.chainCount = snap.chainCount;
-            state.undoLeft--;
             state.peekMode = false;
 
             if (state.chainPiece) {
@@ -1894,7 +1884,7 @@
             elBtnStopChain.addEventListener('click', stopChainCapture);
 
             btnPeek.addEventListener('click', () => {
-                if (state.peekLeft <= 0 || state.gameOver || state.aiThinking || state.chainPiece) return;
+                if (state.gameOver || state.aiThinking || state.chainPiece) return;
                 state.peekMode = !state.peekMode;
                 state.selected = null;
                 state.validMoves = [];

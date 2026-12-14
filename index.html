@@ -258,6 +258,9 @@
                 <button id="btn-sound" class="game-btn px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 text-xs sm:text-sm font-bold border-b-2 border-amber-600">
                     🔊 音效開
                 </button>
+                <!-- 進階規則開關：連吃、暗吃（預設關閉） -->
+                <button id="toggle-chain" data-rule="chain" class="rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2"></button>
+                <button id="toggle-blind" data-rule="blind" class="rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2"></button>
                 <!-- 規則說明 -->
                 <button id="btn-rules" class="game-btn px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs sm:text-sm font-bold border-b-2 border-emerald-700">
                     📖 規則
@@ -396,14 +399,12 @@
                     </ul>
                 </div>
                 <div class="bg-violet-50 p-3 rounded-2xl border border-violet-200">
-                    <div class="font-black text-violet-900 mb-1">⚙️ 進階規則（點按鈕開關，預設關閉）</div>
+                    <div class="font-black text-violet-900 mb-1">⚙️ 進階規則（預設關閉，用畫面上方的「🔥 連吃」「🎲 暗吃」按鈕開關）</div>
                     <div class="space-y-2">
                         <div class="flex items-start gap-2">
-                            <button id="toggle-chain" data-rule="chain" class="rule-toggle game-btn shrink-0 w-16 py-1 rounded-xl text-xs font-black border-b-2"></button>
                             <div><b>連吃大放送：</b>吃掉對手的棋子後，如果同一顆棋子在新位置還能繼續吃子（含暗吃），就可以<b>一直吃下去</b>，或點擊「見好就收」結束回合！</div>
                         </div>
                         <div class="flex items-start gap-2">
-                            <button id="toggle-blind" data-rule="blind" class="rule-toggle game-btn shrink-0 w-16 py-1 rounded-xl text-xs font-black border-b-2"></button>
                             <div><b>暗吃碰運氣（紫框🎲）：</b>選中我方棋子後，點紫框裡的<b>未翻開暗棋</b>可直接猜猜吃（炮也能隔山打）！翻開若是可吃的對手棋子就吃掉，還可以連吃；若是自己人則單純翻開結束回合；若撞到更大的對手棋子則<b>自己這顆反被吃掉</b>！（想普通翻牌請先取消選取棋子）</div>
                         </div>
                     </div>
@@ -917,9 +918,11 @@
         function renderRuleToggles() {
             document.querySelectorAll('.rule-toggle').forEach(btn => {
                 const on = state.rules[btn.dataset.rule];
-                btn.textContent = on ? '✅ 開' : '⬜ 關';
-                btn.className = 'rule-toggle game-btn shrink-0 w-16 py-1 rounded-xl text-xs font-black border-b-2 ' +
-                    (on ? 'bg-violet-500 text-white border-violet-700' : 'bg-slate-200 text-slate-600 border-slate-400');
+                const label = btn.dataset.rule === 'chain' ? '🔥 連吃' : '🎲 暗吃';
+                btn.textContent = `${label}${on ? '開' : '關'}`;
+                btn.title = on ? '點一下關閉這條規則' : '點一下開啟這條規則';
+                btn.className = 'rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2 ' +
+                    (on ? 'bg-violet-500 text-white border-violet-700' : 'bg-slate-200 text-slate-500 border-slate-400');
             });
             const parts = ['小兵逆轉', '隔山打牛'];
             if (state.rules.chain) parts.push('連吃大放送');
@@ -949,6 +952,8 @@
                 if (state.validMoves.length === 0) { stopChainCapture(); return; }
             } else if (state.selected) {
                 state.validMoves = getValidMoves(state.selected.r, state.selected.c);
+            } else if (!state.aiThinking) {
+                elPieceInfo.textContent = basicHint();
             }
             renderBoard();
         }

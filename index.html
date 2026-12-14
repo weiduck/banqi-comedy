@@ -1762,14 +1762,14 @@
                 const target = state.board[plan.toR][plan.toC];
                 state.mindRead = { from: [plan.fromR, plan.fromC], to: [plan.toR, plan.toC] };
                 if (plan.action === 'capture') {
-                    text = `阿棋伯心裡想：「我要用${name(me)}吃掉你的${name(target)}！」快想辦法保護它！`;
+                    text = `阿棋伯心裡想：「我要用${name(me)}吃掉你的${name(target)}！」`;
                 } else if (plan.action === 'blind-capture') {
                     text = `阿棋伯心裡想：「我要用${name(me)}賭一把，去吃紅框那張還沒翻的牌！」`;
                 } else {
                     text = `阿棋伯心裡想：「我要把${name(me)}走到紅框那一格。」`;
                 }
             }
-            setDialogue('🔮 ' + text + '（紫框＝他要動的棋，紅框＝他要去的地方。你不擋、不逃，他就一定這樣走！）', '🔮');
+            setDialogue('🔮 ' + text, '🔮');
             renderAll();
         }
 

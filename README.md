@@ -22,3 +22,7 @@
 單一 `index.html`，用瀏覽器開就好；需要網路（Tailwind、Tone.js、字型從 CDN 載入）。
 
 線上玩：https://weiduck.github.io/banqi-comedy/
+
+## 進階規則開關
+
+「連吃大放送」和「暗吃碰運氣」預設關閉，在「📖 規則」視窗裡點按鈕開關；設定會記在這台裝置的瀏覽器，下次打開沿用。

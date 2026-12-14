@@ -245,7 +245,7 @@
                     <h1 class="text-lg sm:text-2xl font-black text-amber-950 tracking-tight leading-tight">
                         搞笑暗棋大作戰
                     </h1>
-                    <p class="text-xs font-bold text-amber-700">小兵逆轉・連吃大放送・暗吃碰運氣</p>
+                    <p id="subtitle-rules" class="text-xs font-bold text-amber-700">小兵逆轉・隔山打牛</p>
                 </div>
             </div>
 
@@ -389,13 +389,24 @@
                     <p>帥/將 (7) ＞ 仕/士 (6) ＞ 相/象 (5) ＞ 俥/車 (4) ＞ 傌/馬 (3) ＞ 炮/包 (2) ＞ 兵/卒 (1)</p>
                 </div>
                 <div class="bg-rose-50 p-3 rounded-2xl border border-rose-200">
-                    <div class="font-black text-rose-800 mb-1">🔥 四大必知特殊規則</div>
+                    <div class="font-black text-rose-800 mb-1">🔥 兩大必知特殊規則</div>
                     <ul class="list-disc pl-5 space-y-1">
                         <li><b>小兵逆轉：</b>「兵/卒」可以吃掉「帥/將」，但「帥/將」<b>不能</b>吃「兵/卒」！</li>
                         <li><b>隔山打牛：</b>「炮/包」吃子必須隔著<b>剛好一顆</b>棋子（不管翻開沒），而且<b>不分大小都能打</b>！平常走路則是一次一格。</li>
-                        <li><b>連吃大放送：</b>吃掉對手的棋子後，如果同一顆棋子在新位置還能繼續吃子（含暗吃），就可以<b>一直吃下去</b>，或點擊「見好就收」結束回合！</li>
-                        <li><b>暗吃碰運氣（紫框🎲）：</b>選中我方棋子後，點紫框裡的<b>未翻開暗棋</b>可直接猜猜吃（炮也能隔山打）！翻開若是可吃的對手棋子就吃掉，還可以連吃；若是自己人則單純翻開結束回合；若撞到更大的對手棋子則<b>自己這顆反被吃掉</b>！（想普通翻牌請先取消選取棋子）</li>
                     </ul>
+                </div>
+                <div class="bg-violet-50 p-3 rounded-2xl border border-violet-200">
+                    <div class="font-black text-violet-900 mb-1">⚙️ 進階規則（點按鈕開關，預設關閉）</div>
+                    <div class="space-y-2">
+                        <div class="flex items-start gap-2">
+                            <button id="toggle-chain" data-rule="chain" class="rule-toggle game-btn shrink-0 w-16 py-1 rounded-xl text-xs font-black border-b-2"></button>
+                            <div><b>連吃大放送：</b>吃掉對手的棋子後，如果同一顆棋子在新位置還能繼續吃子（含暗吃），就可以<b>一直吃下去</b>，或點擊「見好就收」結束回合！</div>
+                        </div>
+                        <div class="flex items-start gap-2">
+                            <button id="toggle-blind" data-rule="blind" class="rule-toggle game-btn shrink-0 w-16 py-1 rounded-xl text-xs font-black border-b-2"></button>
+                            <div><b>暗吃碰運氣（紫框🎲）：</b>選中我方棋子後，點紫框裡的<b>未翻開暗棋</b>可直接猜猜吃（炮也能隔山打）！翻開若是可吃的對手棋子就吃掉，還可以連吃；若是自己人則單純翻開結束回合；若撞到更大的對手棋子則<b>自己這顆反被吃掉</b>！（想普通翻牌請先取消選取棋子）</div>
+                        </div>
+                    </div>
                 </div>
                 <div class="bg-sky-50 p-3 rounded-2xl border border-sky-200">
                     <div class="font-black text-sky-900 mb-1">🃏 搞笑小技能</div>
@@ -722,6 +733,7 @@
             deadPieces: { red: [], black: [] },
             chainPiece: null, // 連吃中的棋子 { r, c }
             chainCount: 0, // 本回合連殺次數
+            rules: loadRules(), // 進階規則開關：{ chain, blind }，預設都關
             peekLeft: 1,
             undoLeft: 2,
             peekMode: false,
@@ -884,9 +896,61 @@
 
             elOpponentName.textContent = state.mode === 'ai' ? '電腦「阿棋伯」' : '雙人對戰模式';
             setDialogue(pickRandom(COMEDY_LINES.start), '😏');
-            elPieceInfo.textContent = '💡 點擊綠色暗棋翻牌，或點擊自己的棋子移動／吃子／紫框🎲暗吃！';
+            elPieceInfo.textContent = basicHint();
+            renderRuleToggles();
 
             renderAll();
+        }
+
+        // 進階規則開關（存在瀏覽器，下次打開沿用）
+        function loadRules() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('banqi-rules') || '{}');
+                return { chain: saved.chain === true, blind: saved.blind === true };
+            } catch (e) {
+                return { chain: false, blind: false };
+            }
+        }
+        function saveRules() {
+            try { localStorage.setItem('banqi-rules', JSON.stringify(state.rules)); } catch (e) {}
+        }
+        function renderRuleToggles() {
+            document.querySelectorAll('.rule-toggle').forEach(btn => {
+                const on = state.rules[btn.dataset.rule];
+                btn.textContent = on ? '✅ 開' : '⬜ 關';
+                btn.className = 'rule-toggle game-btn shrink-0 w-16 py-1 rounded-xl text-xs font-black border-b-2 ' +
+                    (on ? 'bg-violet-500 text-white border-violet-700' : 'bg-slate-200 text-slate-600 border-slate-400');
+            });
+            const parts = ['小兵逆轉', '隔山打牛'];
+            if (state.rules.chain) parts.push('連吃大放送');
+            if (state.rules.blind) parts.push('暗吃碰運氣');
+            document.getElementById('subtitle-rules').textContent = parts.join('・');
+        }
+        function basicHint() {
+            return state.rules.blind
+                ? '💡 點擊綠色暗棋翻牌，或點擊自己的棋子移動／吃子／紫框🎲暗吃！'
+                : '💡 點擊綠色暗棋翻牌，或點擊自己的棋子移動／吃子！';
+        }
+        function toggleRule(rule) {
+            state.rules[rule] = !state.rules[rule];
+            saveRules();
+            renderRuleToggles();
+            if (state.gameOver) return;
+            // 連吃中把連吃關掉：直接結束這一輪連吃
+            if (rule === 'chain' && !state.rules.chain && state.chainPiece) {
+                stopChainCapture();
+                return;
+            }
+            // 已選取棋子時，重新計算可走的格子
+            if (state.chainPiece) {
+                state.validMoves = getValidMoves(state.chainPiece.r, state.chainPiece.c).filter(
+                    m => m.type === 'capture' || m.type === 'blind-capture'
+                );
+                if (state.validMoves.length === 0) { stopChainCapture(); return; }
+            } else if (state.selected) {
+                state.validMoves = getValidMoves(state.selected.r, state.selected.c);
+            }
+            renderBoard();
         }
 
         // 一般棋子（非炮）的吃子階級判定
@@ -916,8 +980,8 @@
                     moves.push({ r: nr, c: nc, type: 'move' });
                 } else if (p.rank !== 2) {
                     if (!target.flipped) {
-                        // 未翻開暗棋：可進行「暗吃」賭命
-                        moves.push({ r: nr, c: nc, type: 'blind-capture' });
+                        // 未翻開暗棋：開啟「暗吃」規則時才可以碰運氣
+                        if (state.rules.blind) moves.push({ r: nr, c: nc, type: 'blind-capture' });
                     } else if (target.color !== p.color && canRankCapture(p, target)) {
                         moves.push({ r: nr, c: nc, type: 'capture' });
                     }
@@ -937,7 +1001,7 @@
                             screenCount++;
                             if (screenCount === 2) {
                                 if (!cell.flipped) {
-                                    moves.push({ r: nr, c: nc, type: 'blind-capture' });
+                                    if (state.rules.blind) moves.push({ r: nr, c: nc, type: 'blind-capture' });
                                 } else if (cell.color !== p.color) {
                                     moves.push({ r: nr, c: nc, type: 'capture' });
                                 }
@@ -1068,7 +1132,7 @@
                         executeMoveOrCapture(state.chainPiece.r, state.chainPiece.c, r, c, 'capture');
                     }
                 } else {
-                    elPieceInfo.textContent = '🔥 連吃中！請點選紅框必吃或紫框🎲暗吃，或點上方「見好就收」結束回合！';
+                    elPieceInfo.textContent = `🔥 連吃中！請點選紅框必吃${state.rules.blind ? '或紫框🎲暗吃' : ''}，或點上方「見好就收」結束回合！`;
                 }
                 return;
             }
@@ -1107,7 +1171,7 @@
                 state.selected = { r, c };
                 state.validMoves = getValidMoves(r, c);
                 elPieceInfo.textContent = `${piece.emoji} 選中【${piece.type}・${piece.title}】(階級 ${piece.rank}) — ${
-                    state.validMoves.length > 0 ? '綠框可走、紅框必吃、紫框🎲暗吃（再點自己可取消）！' : '目前動彈不得喔！'
+                    state.validMoves.length > 0 ? (state.rules.blind ? '綠框可走、紅框必吃、紫框🎲暗吃（再點自己可取消）！' : '綠框可走、紅框必吃（再點自己可取消）！') : '目前動彈不得喔！'
                 }`;
                 renderBoard();
                 return;
@@ -1217,7 +1281,7 @@
 
                 // 檢查同一顆棋子在新位置是否還能「連吃」（包含明吃與暗吃）
                 const nextCaptures = getValidMoves(toR, toC).filter(m => m.type === 'capture' || m.type === 'blind-capture');
-                if (nextCaptures.length > 0) {
+                if (state.rules.chain && nextCaptures.length > 0) {
                     state.chainPiece = { r: toR, c: toC };
                     state.selected = { r: toR, c: toC };
                     state.validMoves = nextCaptures;
@@ -1231,7 +1295,7 @@
                         if (state.chainCount === 1) {
                             setDialogue(pickRandom(COMEDY_LINES.chainReady), '🔥');
                         }
-                        elPieceInfo.textContent = `🔥 【${attacker.type}・${attacker.title}】觸發連吃！點紅框必吃、紫框🎲暗吃，或點「見好就收」！`;
+                        elPieceInfo.textContent = `🔥 【${attacker.type}・${attacker.title}】觸發連吃！點紅框必吃${state.rules.blind ? '、紫框🎲暗吃' : ''}，或點「見好就收」！`;
                     }
                     return;
                 }
@@ -1313,7 +1377,7 @@
 
                 // 檢查是否還能繼續連吃（含明吃與暗吃）
                 const nextCaptures = getValidMoves(toR, toC).filter(m => m.type === 'capture' || m.type === 'blind-capture');
-                if (nextCaptures.length > 0) {
+                if (state.rules.chain && nextCaptures.length > 0) {
                     state.chainPiece = { r: toR, c: toC };
                     state.selected = { r: toR, c: toC };
                     state.validMoves = nextCaptures;
@@ -1327,7 +1391,7 @@
                         if (state.chainCount === 1) {
                             setDialogue(pickRandom(COMEDY_LINES.chainReady), '🔥');
                         }
-                        elPieceInfo.textContent = `🔥 【${attacker.type}・${attacker.title}】連吃中！點紅框必吃、紫框🎲暗吃，或點「見好就收」！`;
+                        elPieceInfo.textContent = `🔥 【${attacker.type}・${attacker.title}】連吃中！點紅框必吃${state.rules.blind ? '、紫框🎲暗吃' : ''}，或點「見好就收」！`;
                     }
                     return;
                 }
@@ -1809,6 +1873,8 @@
             };
             document.getElementById('close-rules').addEventListener('click', closeRules);
             document.getElementById('btn-rules-ok').addEventListener('click', closeRules);
+            document.querySelectorAll('.rule-toggle').forEach(btn => btn.addEventListener('click', () => toggleRule(btn.dataset.rule)));
+            renderRuleToggles();
 
             btnRestart.addEventListener('click', () => {
                 SoundFX.playFlip();

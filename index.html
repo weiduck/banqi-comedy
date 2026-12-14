@@ -107,6 +107,13 @@
             box-shadow: inset 0 0 0 3px #10b981 !important;
         }
 
+        /* 教學模式：提示要點的格子 */
+        .cell-tut-hint { animation: tutHint 0.9s infinite; }
+        @keyframes tutHint {
+            0%, 100% { box-shadow: inset 0 0 0 3px #facc15; }
+            50% { box-shadow: inset 0 0 0 6px #f59e0b; }
+        }
+
         /* 可吃目標高亮 */
         .cell-attackable {
             background-color: #fecaca !important;
@@ -250,6 +257,10 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <!-- 教學模式 -->
+                <button id="btn-tutorial" class="game-btn px-3 py-1.5 rounded-xl bg-yellow-300 text-amber-950 text-xs sm:text-sm font-bold border-b-2 border-yellow-600">
+                    🎓 教學
+                </button>
                 <!-- 模式切換 -->
                 <button id="btn-mode" class="game-btn px-3 py-1.5 rounded-xl bg-indigo-500 text-white text-xs sm:text-sm font-bold border-b-2 border-indigo-700">
                     🤖 模式：跟電腦下
@@ -347,7 +358,13 @@
 
         <div class="flex gap-2.5 items-stretch">
         <!-- 搞笑奧步技能列 (放在棋盤外部下方) -->
-        <section class="w-[400px] shrink-0 bg-white/90 backdrop-blur rounded-2xl p-2.5 shadow-md border-2 border-amber-900/15 grid grid-cols-2 content-center gap-2">
+        <section id="tut-controls" class="hidden w-[400px] shrink-0 bg-yellow-50 rounded-2xl p-2.5 shadow-md border-2 border-yellow-400 grid-cols-2 content-center gap-2">
+            <button id="tut-prev" class="game-btn px-3.5 py-2 rounded-xl bg-white text-amber-900 text-xs sm:text-sm font-black border-2 border-b-4 border-amber-300">◀ 上一課</button>
+            <button id="tut-next" class="game-btn px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs sm:text-sm font-black border-b-4 border-amber-700">下一課 ▶</button>
+            <button id="tut-retry" class="game-btn px-3.5 py-2 rounded-xl bg-white text-amber-900 text-xs sm:text-sm font-black border-2 border-b-4 border-amber-300">🔄 這課重來</button>
+            <button id="tut-exit" class="game-btn px-3.5 py-2 rounded-xl bg-slate-600 text-white text-xs sm:text-sm font-black border-b-4 border-slate-800">🚪 離開教學</button>
+        </section>
+        <section id="skill-bar" class="w-[400px] shrink-0 bg-white/90 backdrop-blur rounded-2xl p-2.5 shadow-md border-2 border-amber-900/15 grid grid-cols-2 content-center gap-2">
             <button id="skill-peek" class="game-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 text-white text-xs sm:text-sm font-black border-b-2 border-sky-800 flex items-center gap-1.5">
                 👀 偷瞄一眼
             </button>
@@ -952,6 +969,241 @@
             renderBoard();
         }
 
+        // 教學模式時，連吃和暗吃一律不開，先把基本規則學好
+        function ruleOn(rule) {
+            return state.mode !== 'tutorial' && state.rules[rule];
+        }
+
+        // ===== 🎓 教學模式：一課一個規則，棋盤只擺需要的棋子 =====
+        function mkPiece(color, type, flipped = true) {
+            const def = PIECE_DEFS[color].find(d => d.type === type);
+            return { id: Math.random(), color, type, rank: def.rank, title: def.title, emoji: def.emoji, flipped, justFlipped: false };
+        }
+
+        const LESSONS = [
+            {
+                name: '認識棋子',
+                intro: '暗棋有紅、黑兩隊，每隊 7 種棋子。棋子下面的數字是「力氣」，數字越大越強！',
+                goal: () => `👆 點一點每一顆紅色棋子，認識它們（${tut.seen.size}／7）`,
+                setup(b) {
+                    ['帥', '仕', '相', '俥', '傌', '炮', '兵'].forEach((t, i) => { b[1][i] = mkPiece('red', t); });
+                    ['將', '士', '象', '車', '馬', '包', '卒'].forEach((t, i) => { b[2][i] = mkPiece('black', t); });
+                },
+                hint: () => [0, 1, 2, 3, 4, 5, 6].filter(i => !tut.seen.has(state.board[1][i].type)).map(i => [1, i]),
+                onClick(r, c) {
+                    const p = state.board[r][c];
+                    if (!p) return true;
+                    const notes = {
+                        1: '力氣最小，可是可以吃掉最大的帥／將！',
+                        2: '它會跳過一顆棋子去打別人。',
+                        7: '力氣最大，可是不能吃兵／卒。'
+                    };
+                    const same = { 帥: '將', 仕: '士', 相: '象', 俥: '車', 傌: '馬', 炮: '包', 兵: '卒' };
+                    if (p.color === 'red') {
+                        tut.seen.add(p.type);
+                        setDialogue(`${p.emoji}【${p.type}】${p.title}，力氣 ${p.rank}。${notes[p.rank] || `黑隊的【${same[p.type]}】跟它一樣大。`}`, '👴');
+                    } else {
+                        setDialogue(`${p.emoji} 這是黑隊的【${p.type}】${p.title}，力氣 ${p.rank}。黑隊的字不一樣，力氣跟紅隊一樣。`, '👴');
+                    }
+                    SoundFX.playFlip();
+                    if (tut.seen.size === 7) tutPass();
+                    else { elPieceInfo.textContent = LESSONS[0].goal(); renderBoard(); }
+                    return true;
+                },
+                success: '全部認識了！紅黑兩隊一樣強，只是寫的字不一樣。'
+            },
+            {
+                name: '翻牌',
+                intro: '下暗棋時，所有棋子一開始都蓋著。輪到你的時候，可以翻開一顆。',
+                goal: () => '👆 點一顆綠色的「？」把它翻開',
+                noColor: true,
+                setup(b) {
+                    const pool = [['red', '俥'], ['black', '馬'], ['red', '兵'], ['black', '卒'], ['red', '相'], ['black', '包'], ['red', '傌'], ['black', '士']];
+                    pool.sort(() => Math.random() - 0.5);
+                    pool.forEach(([col, t], i) => { b[1 + Math.floor(i / 4)][2 + (i % 4)] = mkPiece(col, t, false); });
+                },
+                hint: () => [],
+                check: a => a.kind === 'flip',
+                success: () => `你翻到${state.playerColors[1] === 'red' ? '紅色' : '黑色'}，所以你是${state.playerColors[1] === 'red' ? '紅隊' : '黑隊'}！第一張翻到什麼顏色，你就是那一隊，之後只能動自己隊的棋子。`
+            },
+            {
+                name: '走一步',
+                intro: '棋子一次走一格，只能上、下、左、右，不能斜著走，也不能跳過去。',
+                goal: () => '👆 先點你的【俥】，再點旁邊的綠點',
+                setup(b) { b[1][3] = mkPiece('red', '俥'); },
+                hint: () => (state.selected ? [] : [[1, 3]]),
+                check: a => a.kind === 'move',
+                success: '走得好！每一回合只能做一件事：翻一顆、走一步、或吃一顆。'
+            },
+            {
+                name: '大吃小',
+                intro: '力氣大的可以吃力氣小的，一樣大也可以吃。俥的力氣是 4，馬是 3。',
+                goal: () => '👆 點【俥】，再點紅框裡的【馬】把它吃掉',
+                setup(b) { b[1][3] = mkPiece('red', '俥'); b[1][4] = mkPiece('black', '馬'); },
+                hint: () => (state.selected ? [] : [[1, 3]]),
+                check: a => a.kind === 'capture',
+                success: '吃掉了！被吃掉的棋子會到下面的休息區。'
+            },
+            {
+                name: '小吃不了大',
+                intro: '力氣小的不能吃力氣大的。傌是 3，象是 5，象比較大！',
+                goal: () => '👆 點【傌】，試試看能不能吃【象】，然後走到綠點逃開',
+                setup(b) { b[1][3] = mkPiece('red', '傌'); b[1][4] = mkPiece('black', '象'); },
+                hint: () => (state.selected ? [[1, 4]] : [[1, 3]]),
+                blocked: '吃不了！傌 3 比象 5 小，沒有紅框。遇到比你大的棋子，快點綠點逃走！',
+                check: a => a.kind === 'move',
+                success: '逃得好！旁邊有比你大的對手棋子時，要小心被吃掉。'
+            },
+            {
+                name: '兵吃帥',
+                intro: '神奇規則！力氣最小的兵（1），可以吃掉力氣最大的將（7）！',
+                goal: () => '👆 點【兵】，把旁邊的【將】吃掉',
+                setup(b) { b[1][3] = mkPiece('red', '兵'); b[1][4] = mkPiece('black', '將'); },
+                hint: () => (state.selected ? [] : [[1, 3]]),
+                check: a => a.kind === 'capture',
+                success: '小兵逆轉！所以最大的將，也要小心旁邊的兵。'
+            },
+            {
+                name: '帥吃不了卒',
+                intro: '反過來，帥雖然力氣最大，卻不能吃卒！',
+                goal: () => '👆 點【帥】，試試看能不能吃【卒】，然後走開',
+                setup(b) { b[1][3] = mkPiece('red', '帥'); b[1][4] = mkPiece('black', '卒'); },
+                hint: () => (state.selected ? [[1, 4]] : [[1, 3]]),
+                blocked: '吃不了！帥不能吃卒，而且卒可以吃帥，快點綠點逃走！',
+                check: a => a.kind === 'move',
+                success: '記住：兵、卒能吃帥、將；帥、將不能吃兵、卒。'
+            },
+            {
+                name: '炮隔一顆打',
+                intro: '炮很特別：中間要隔著剛好一顆棋子才能打，多遠都可以，而且不管對方多大都能打！',
+                goal: () => '👆 點【炮】，跳過【卒】，打中遠遠的【車】',
+                setup(b) { b[1][1] = mkPiece('red', '炮'); b[1][2] = mkPiece('black', '卒'); b[1][6] = mkPiece('black', '車'); },
+                hint: () => (state.selected ? [[1, 6]] : [[1, 1]]),
+                blocked: '炮不能吃旁邊的棋子，中間一定要隔一顆才能打！',
+                check: a => a.kind === 'capture',
+                success: '隔山打牛！炮吃棋子，中間一定要剛好隔一顆。'
+            },
+            {
+                name: '怎樣算贏',
+                intro: '把對手的棋子全部吃光，或讓對手沒有路可以走，你就贏了！',
+                goal: () => '👆 黑隊只剩最後一顆，想一想誰吃得到它，把它吃掉',
+                setup(b) { b[1][2] = mkPiece('red', '兵'); b[2][5] = mkPiece('red', '俥'); b[1][5] = mkPiece('black', '馬'); },
+                hint: () => [],
+                check: a => a.kind === 'capture',
+                success: '你贏了！你已經學會暗棋了。按「開始對戰 ▶」，跟阿棋伯下一盤吧！'
+            }
+        ];
+
+        const tut = { i: 0, done: false, seen: new Set() };
+
+        function tutHintCells() {
+            if (tut.done) return [];
+            const L = LESSONS[tut.i];
+            return L.hint ? L.hint() : [];
+        }
+
+        function setTutorialUI(on) {
+            document.getElementById('tut-controls').classList.toggle('hidden', !on);
+            document.getElementById('tut-controls').classList.toggle('grid', on);
+            document.getElementById('skill-bar').classList.toggle('hidden', on);
+            document.getElementById('skill-bar').classList.toggle('grid', !on);
+        }
+
+        function renderTutControls() {
+            const last = tut.i === LESSONS.length - 1;
+            const next = document.getElementById('tut-next');
+            next.textContent = last ? '開始對戰 ▶' : '下一課 ▶';
+            next.classList.toggle('animate-bounce', tut.done);
+            document.getElementById('tut-prev').disabled = tut.i === 0;
+        }
+
+        function startTutorial() {
+            state.mode = 'tutorial';
+            setTutorialUI(true);
+            loadLesson(0);
+        }
+
+        function exitTutorial() {
+            setTutorialUI(false);
+            state.mode = 'ai';
+            btnMode.textContent = '🤖 模式：跟電腦下';
+            initGame();
+        }
+
+        function loadLesson(i) {
+            if (state.peekTimer) { clearTimeout(state.peekTimer); state.peekTimer = null; }
+            const L = LESSONS[i];
+            tut.i = i; tut.done = false; tut.seen = new Set();
+            const b = [];
+            for (let r = 0; r < ROWS; r++) b.push(new Array(COLS).fill(null));
+            L.setup(b);
+            state.board = b;
+            state.currentTurn = 1;
+            state.playerColors = L.noColor ? { 1: null, 2: null } : { 1: 'red', 2: 'black' };
+            state.selected = null;
+            state.validMoves = [];
+            state.lastMove = null;
+            state.deadPieces = { red: [], black: [] };
+            state.chainPiece = null;
+            state.chainCount = 0;
+            state.peekMode = false;
+            state.peekingCell = null;
+            state.history = [];
+            state.aiThinking = false;
+            state.gameOver = false;
+            modalGameOver.classList.add('hidden');
+            modalGameOver.classList.remove('flex');
+            elOpponentName.textContent = `🎓 第 ${i + 1} 課：${L.name}`;
+            setDialogue(L.intro, '👴');
+            elPieceInfo.textContent = L.goal();
+            renderAll();
+            renderTutControls();
+        }
+
+        function tutPass() {
+            const L = LESSONS[tut.i];
+            tut.done = true;
+            state.selected = null;
+            state.validMoves = [];
+            SoundFX.playEpic();
+            setDialogue(typeof L.success === 'function' ? L.success() : L.success, '🥳');
+            elPieceInfo.textContent = tut.i === LESSONS.length - 1 ? '🏆 全部學完了！按「開始對戰 ▶」' : '⭐ 過關！按「下一課 ▶」';
+            const cell = state.lastMove ? [state.lastMove.toR ?? state.lastMove.flipR, state.lastMove.toC ?? state.lastMove.flipC] : [1, 3];
+            spawnComicText(cell[0], cell[1], '過關！⭐', 'text-yellow-300');
+            renderAll();
+            renderTutControls();
+        }
+
+        // 點格子之前：處理「認識棋子」和「吃不了」的說明；過關後不能再動
+        function tutBeforeClick(r, c) {
+            if (tut.done) return true;
+            const L = LESSONS[tut.i];
+            if (L.onClick) return L.onClick(r, c);
+            const p = state.board[r][c];
+            if (state.selected && p && p.flipped && p.color !== state.playerColors[1] &&
+                !state.validMoves.some(m => m.r === r && m.c === c)) {
+                SoundFX.playSilly && SoundFX.playSilly();
+                shakeBoard();
+                setDialogue(L.blocked || '這一步不行喔，看看有沒有綠點或紅框可以點。', '🙅');
+                return true;
+            }
+            return false;
+        }
+
+        // 每做完一個動作：檢查有沒有完成這一課；沒完成就繼續輪到你
+        function tutAfterAction() {
+            const L = LESSONS[tut.i];
+            const lm = state.lastMove || {};
+            const kind = lm.flipR !== undefined ? 'flip'
+                : (state.deadPieces.red.length + state.deadPieces.black.length > 0 ? 'capture' : 'move');
+            state.currentTurn = 1;
+            if (L.check && L.check({ kind })) { tutPass(); return; }
+            renderAll();
+            if (L.check && !tut.done) {
+                setDialogue('還差一點！看提示再試一次，或按「🔄 這課重來」。', '🤔');
+            }
+        }
+
         // 一般棋子（非炮）的吃子階級判定
         function canRankCapture(attacker, defender) {
             if (!attacker || !defender || attacker.color === defender.color) return false;
@@ -980,7 +1232,7 @@
                 } else if (p.rank !== 2) {
                     if (!target.flipped) {
                         // 未翻開暗棋：開啟「暗吃」規則時才可以碰運氣
-                        if (state.rules.blind) moves.push({ r: nr, c: nc, type: 'blind-capture' });
+                        if (ruleOn('blind')) moves.push({ r: nr, c: nc, type: 'blind-capture' });
                     } else if (target.color !== p.color && canRankCapture(p, target)) {
                         moves.push({ r: nr, c: nc, type: 'capture' });
                     }
@@ -1000,7 +1252,7 @@
                             screenCount++;
                             if (screenCount === 2) {
                                 if (!cell.flipped) {
-                                    if (state.rules.blind) moves.push({ r: nr, c: nc, type: 'blind-capture' });
+                                    if (ruleOn('blind')) moves.push({ r: nr, c: nc, type: 'blind-capture' });
                                 } else if (cell.color !== p.color) {
                                     moves.push({ r: nr, c: nc, type: 'capture' });
                                 }
@@ -1092,6 +1344,7 @@
         // 處理棋盤格子點擊
         function handleCellClick(r, c) {
             if (state.gameOver || state.aiThinking) return;
+            if (state.mode === 'tutorial' && tutBeforeClick(r, c)) return;
             if (state.mode === 'ai' && state.currentTurn === 2) return;
 
             const piece = state.board[r][c];
@@ -1279,7 +1532,7 @@
 
                 // 檢查同一顆棋子在新位置是否還能「連吃」（包含明吃與暗吃）
                 const nextCaptures = getValidMoves(toR, toC).filter(m => m.type === 'capture' || m.type === 'blind-capture');
-                if (state.rules.chain && nextCaptures.length > 0) {
+                if (ruleOn('chain') && nextCaptures.length > 0) {
                     state.chainPiece = { r: toR, c: toC };
                     state.selected = { r: toR, c: toC };
                     state.validMoves = nextCaptures;
@@ -1375,7 +1628,7 @@
 
                 // 檢查是否還能繼續連吃（含明吃與暗吃）
                 const nextCaptures = getValidMoves(toR, toC).filter(m => m.type === 'capture' || m.type === 'blind-capture');
-                if (state.rules.chain && nextCaptures.length > 0) {
+                if (ruleOn('chain') && nextCaptures.length > 0) {
                     state.chainPiece = { r: toR, c: toC };
                     state.selected = { r: toR, c: toC };
                     state.validMoves = nextCaptures;
@@ -1427,6 +1680,7 @@
         function endTurn() {
             state.chainPiece = null;
             state.chainCount = 0;
+            if (state.mode === 'tutorial') { tutAfterAction(); return; }
 
             const redLeft = 16 - state.deadPieces.red.length;
             const blackLeft = 16 - state.deadPieces.black.length;
@@ -1674,6 +1928,10 @@
                         }
                     }
 
+                    if (state.mode === 'tutorial' && tutHintCells().some(([hr, hc]) => hr === r && hc === c)) {
+                        cell.classList.add('cell-tut-hint');
+                    }
+
                     // 標記可移動、可明吃或可暗吃目標
                     const moveHint = state.validMoves.find(m => m.r === r && m.c === c);
                     if (moveHint) {
@@ -1780,6 +2038,17 @@
                 elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-rose-600 text-white shadow-sm';
             }
 
+            if (state.mode === 'tutorial') {
+                elP1Label.textContent = state.playerColors[1] ? `你 (${state.playerColors[1] === 'red' ? '紅隊' : '黑隊'})` : '你 (還沒翻牌)';
+                elP2Label.textContent = '阿棋伯老師';
+                elP1Sub.textContent = '學生';
+                elP2Sub.textContent = '老師';
+                elP1Score.textContent = '🧒';
+                elP2Score.textContent = '👴';
+                elTurnBadge.textContent = `🎓 第 ${tut.i + 1} 課／共 ${LESSONS.length} 課`;
+                elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-yellow-400 text-amber-950 shadow-sm';
+            }
+
             // 技能按鈕狀態
             btnPeek.disabled = state.gameOver || state.aiThinking || Boolean(state.chainPiece);
             btnUndo.disabled = state.gameOver || state.aiThinking || state.history.length === 0;
@@ -1845,11 +2114,21 @@
 
         function bindEvents() {
             btnMode.addEventListener('click', () => {
+                if (state.mode === 'tutorial') setTutorialUI(false);
                 state.mode = state.mode === 'ai' ? 'pvp' : 'ai';
                 btnMode.textContent = state.mode === 'ai' ? '🤖 模式：跟電腦下' : '👥 模式：雙人對戰';
                 SoundFX.playFlip();
                 initGame();
             });
+
+            document.getElementById('btn-tutorial').addEventListener('click', () => { SoundFX.playFlip(); startTutorial(); });
+            document.getElementById('tut-prev').addEventListener('click', () => { if (tut.i > 0) loadLesson(tut.i - 1); });
+            document.getElementById('tut-retry').addEventListener('click', () => loadLesson(tut.i));
+            document.getElementById('tut-next').addEventListener('click', () => {
+                if (tut.i < LESSONS.length - 1) loadLesson(tut.i + 1);
+                else exitTutorial();
+            });
+            document.getElementById('tut-exit').addEventListener('click', exitTutorial);
 
             btnSound.addEventListener('click', () => {
                 SoundFX.enabled = !SoundFX.enabled;
@@ -1873,6 +2152,7 @@
 
             btnRestart.addEventListener('click', () => {
                 SoundFX.playFlip();
+                if (state.mode === 'tutorial') { loadLesson(tut.i); return; }
                 initGame();
             });
 

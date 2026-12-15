@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=1024, user-scalable=no">
-    <title>搞笑暗棋大作戰</title>
+    <title>搞笑象棋</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tone.js for Comedy Sound Effects -->
@@ -240,13 +240,44 @@
         #board-wrapper { width:auto !important; max-width:none !important; padding:14px !important; }
         #chain-banner { position:absolute; left:50%; top:6px; transform:translateX(-50%); z-index:45; width:max-content; max-width:860px; }
         #modal-rules > div { max-height:700px !important; }
+
+        /* ===== 🐘 大盤象棋（9x10） ===== */
+        #xq-board { display:none; position:relative; width:552px; height:612px; border-radius:14px;
+            background:#fde68a; background-image: radial-gradient(#fcd34d 1px, transparent 1px); background-size:12px 12px; }
+        #stage.xq #board { display:none !important; }
+        #stage.xq #xq-board { display:block; }
+        #stage.xq .banqi-only { display:none !important; }
+        #stage:not(.xq) #rules-xq { display:none; }
+        #stage.xq #rules-banqi { display:none; }
+        #stage.xq #app { display:grid !important; grid-template-columns:590px 1fr; grid-template-rows:auto auto auto 1fr;
+            grid-template-areas:"h h" "m t" "m b" "m f"; gap:10px; }
+        #stage.xq #app > header { grid-area:h; }
+        #stage.xq #row-top { grid-area:t; flex-direction:column; }
+        #stage.xq #players-box { width:auto; }
+        #stage.xq #main-area { grid-area:m; }
+        #stage.xq #row-bottom { grid-area:b; flex-direction:column; }
+        #stage.xq #skill-bar { width:auto; }
+        #stage.xq #row-bottom .w-\[150px\] { width:118px; }
+        #stage.xq #dead-red, #stage.xq #dead-black { flex-wrap:wrap; height:auto; min-height:32px; }
+        #stage.xq #piece-info-bar { grid-area:f; align-self:start; white-space:normal; overflow:visible; text-overflow:clip;
+            text-align:left; background:rgba(255,255,255,0.85); border-radius:16px; padding:10px 12px; line-height:1.5; }
+        .xq-cell { position:absolute; width:60px; height:60px; border-radius:9999px; display:flex; align-items:center; justify-content:center; }
+        .xq-cell:focus { outline:none; }
+        .xq-last { background:rgba(250,204,21,0.45); }
+        .xq-cap { animation: targetPulse 0.8s infinite; background:rgba(254,202,202,0.6); }
+        .xq-hint-from, .xq-hint-to { animation: hintPulse 0.8s infinite; }
+        .xq-hint-to { background:rgba(125,211,252,0.45); }
+        @keyframes hintPulse { 0%,100% { box-shadow: inset 0 0 0 3px #0ea5e9; } 50% { box-shadow: inset 0 0 0 6px #0369a1; } }
+        .xq-piece { width:52px; height:52px; border-radius:9999px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
+        .xq-check { animation: checkGlow 0.6s infinite alternate; }
+        @keyframes checkGlow { from { box-shadow: 0 0 6px 3px #ef4444; } to { box-shadow: 0 0 20px 8px #dc2626; } }
 </style>
 </head>
 <body>
 <div id="stage">
 
     <!-- 主容器 -->
-    <div class="w-full h-full flex flex-col gap-2.5">
+    <div id="app" class="w-full h-full flex flex-col gap-2.5">
 
         <!-- 頂部標題與系統控制列 -->
         <header class="bg-white/90 backdrop-blur rounded-2xl px-4 py-2 shadow-lg border-2 border-amber-800/20 flex flex-wrap items-center justify-between gap-2">
@@ -256,14 +287,18 @@
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-2xl font-black text-amber-950 tracking-tight leading-tight">
-                        搞笑暗棋大作戰
+                        搞笑象棋
                     </h1>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <!-- 玩法切換：暗棋／大盤象棋 -->
+                <button id="btn-game" class="game-btn px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs sm:text-sm font-bold border-b-2 border-red-800">
+                    🀄 玩法：暗棋
+                </button>
                 <!-- 教學模式 -->
-                <button id="btn-tutorial" class="game-btn px-3 py-1.5 rounded-xl bg-yellow-300 text-amber-950 text-xs sm:text-sm font-bold border-b-2 border-yellow-600">
+                <button id="btn-tutorial" class="banqi-only game-btn px-3 py-1.5 rounded-xl bg-yellow-300 text-amber-950 text-xs sm:text-sm font-bold border-b-2 border-yellow-600">
                     🎓 教學
                 </button>
                 <!-- 模式切換 -->
@@ -275,8 +310,8 @@
                     🔊 音效開
                 </button>
                 <!-- 進階規則開關：連吃、暗吃（預設關閉） -->
-                <button id="toggle-chain" data-rule="chain" class="rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2"></button>
-                <button id="toggle-blind" data-rule="blind" class="rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2"></button>
+                <button id="toggle-chain" data-rule="chain" class="banqi-only rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2"></button>
+                <button id="toggle-blind" data-rule="blind" class="banqi-only rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2"></button>
                 <!-- 規則說明 -->
                 <button id="btn-rules" class="game-btn px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs sm:text-sm font-bold border-b-2 border-emerald-700">
                     📖 規則
@@ -288,7 +323,7 @@
             </div>
         </header>
 
-        <div class="flex gap-2.5 items-stretch">
+        <div id="row-top" class="flex gap-2.5 items-stretch">
         <!-- 對手頭像與爆笑嘴砲對話框 -->
         <section class="flex-1 min-w-0 bg-white/95 rounded-2xl p-2.5 shadow-md border-2 border-amber-900/15 flex items-center gap-3">
             <div id="opponent-avatar" class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-2xl bg-gradient-to-br from-amber-200 to-orange-300 border-2 border-amber-700 flex items-center justify-center text-3xl sm:text-4xl shadow-inner transition-transform duration-300">
@@ -310,7 +345,7 @@
         </section>
 
         <!-- 雙方陣營與計分狀態列 -->
-        <section class="w-[300px] shrink-0 grid grid-rows-2 gap-2">
+        <section id="players-box" class="w-[300px] shrink-0 grid grid-rows-2 gap-2">
             <!-- 玩家1 / 玩家 -->
             <div id="panel-p1" class="bg-white/90 rounded-2xl px-3 py-1 shadow border-2 border-transparent flex items-center justify-between transition-all">
                 <div class="flex items-center gap-2">
@@ -339,7 +374,7 @@
         </div>
 
         <!-- 暗棋棋盤區 -->
-        <main class="relative flex-1 min-h-0 flex justify-center items-center">
+        <main id="main-area" class="relative flex-1 min-h-0 flex justify-center items-center">
         <!-- 連吃暴走提示與「見好就收」控制條 (僅在連吃狀態顯示) -->
         <section id="chain-banner" class="hidden bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 rounded-2xl p-2.5 sm:px-4 shadow-lg border-2 border-yellow-200 flex-wrap items-center justify-between gap-2 text-white">
             <div class="flex items-center gap-2">
@@ -358,10 +393,12 @@
                 <div id="fx-layer" class="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl z-40"></div>
                 <!-- 4x8 / 8x4 棋盤格子容器 -->
                 <div id="board" class="banqi-grid"></div>
+                <!-- 大盤象棋 9x10 棋盤 -->
+                <div id="xq-board"></div>
             </div>
         </main>
 
-        <div class="flex gap-2.5 items-stretch">
+        <div id="row-bottom" class="flex gap-2.5 items-stretch">
         <!-- 搞笑奧步技能列 (放在棋盤外部下方) -->
         <section id="tut-controls" class="hidden w-[400px] shrink-0 bg-yellow-50 rounded-2xl p-2.5 shadow-md border-2 border-yellow-400 grid-cols-2 content-center gap-2">
             <button id="tut-prev" class="game-btn px-3.5 py-2 rounded-xl bg-white text-amber-900 text-xs sm:text-sm font-black border-2 border-b-4 border-amber-300">◀ 上一課</button>
@@ -405,10 +442,47 @@
     <div id="modal-rules" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border-4 border-amber-500 max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-3">
-                <h2 class="text-xl font-black text-amber-900">📖 搞笑暗棋玩法說明</h2>
+                <h2 id="rules-title" class="text-xl font-black text-amber-900">📖 暗棋玩法說明</h2>
                 <button id="close-rules" class="w-8 h-8 rounded-full bg-amber-100 text-amber-900 font-black hover:bg-amber-200">✕</button>
             </div>
-            <div class="space-y-3 text-sm text-slate-700 font-medium leading-relaxed">
+            <div id="rules-xq" class="space-y-3 text-sm text-slate-700 font-medium leading-relaxed">
+                <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200">
+                    <div class="font-black text-amber-900 mb-1">🏆 怎樣算贏</div>
+                    <p>紅隊先走，兩邊輪流走一步。把對方的大王（帥／將）<b>將死</b>就贏了：「將軍」是說下一步就能吃掉大王；被將軍又怎麼走都救不了，就是將死。輪到的人一步都不能走（困斃）也算輸。</p>
+                    <p class="mt-1">同樣的棋盤出現 3 次，或 60 回合都沒有人吃子，算<b>和棋</b>。</p>
+                </div>
+                <div class="bg-rose-50 p-3 rounded-2xl border border-rose-200">
+                    <div class="font-black text-rose-800 mb-1">♟️ 棋子怎麼走</div>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>帥／將：</b>只能在九宮格（有斜線的那塊）裡，上下左右一次一格。</li>
+                        <li><b>仕／士：</b>只能在九宮格裡，斜走一格。</li>
+                        <li><b>相／象：</b>斜走兩格（田字），不能過河。</li>
+                        <li><b>俥／車：</b>直的、橫的，幾格都可以。</li>
+                        <li><b>傌／馬：</b>走「日」字：先直走一格，再斜走一格。</li>
+                        <li><b>炮／包：</b>走路跟車一樣；吃子要隔著<b>剛好一顆</b>棋跳過去打。</li>
+                        <li><b>兵／卒：</b>只能往前一格；過了河，也可以往左、往右，但不能後退。</li>
+                    </ul>
+                </div>
+                <div class="bg-violet-50 p-3 rounded-2xl border border-violet-200">
+                    <div class="font-black text-violet-900 mb-1">⚠️ 特別規則</div>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>拐馬腳：</b>馬要先直走的那一格有棋擋住，就跳不過去。</li>
+                        <li><b>塞象眼：</b>田字正中間有棋擋住，象就走不過去。</li>
+                        <li><b>大王不見面：</b>兩個大王在同一條直線上，中間一定要有棋隔著。</li>
+                        <li><b>不能送王：</b>走了會讓自己的大王被吃的那一步，不能走。</li>
+                    </ul>
+                </div>
+                <div class="bg-sky-50 p-3 rounded-2xl border border-sky-200">
+                    <div class="font-black text-sky-900 mb-1">🃏 搞笑小技能</div>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>👀 偷看妙招：</b>不限次數，偷看高手筆記：藍框是建議你動的棋，藍圈是要去的地方。</li>
+                        <li><b>⏪ 手滑悔棋：</b>不限次數，退回你上一步之前（跟電腦下時，阿棋伯那一步也一起退回）。</li>
+                        <li><b>🔮 讀心術：</b>不限次數，偷看阿棋伯心裡想走哪一步：紫框是他要動的棋，紅框是他要去的地方（你不擋、不逃，他就一定這樣走）。</li>
+                        <li><b>😴 阿棋伯會打瞌睡：</b>他偶爾會手滑亂走一步，要抓住機會！</li>
+                    </ul>
+                </div>
+            </div>
+            <div id="rules-banqi" class="space-y-3 text-sm text-slate-700 font-medium leading-relaxed">
                 <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200">
                     <div class="font-black text-amber-900 mb-1">🏆 大小階級排行</div>
                     <p>帥/將 (7) ＞ 仕/士 (6) ＞ 相/象 (5) ＞ 俥/車 (4) ＞ 傌/馬 (3) ＞ 炮/包 (2) ＞ 兵/卒 (1)</p>
@@ -463,7 +537,7 @@
     <script>
         /**
          * =====================================================================
-         * 搞笑暗棋大作戰 - 核心邏輯、AI 與喜劇特效系統
+         * 搞笑象棋（暗棋＋大盤象棋）- 核心邏輯、AI 與喜劇特效系統
          * =====================================================================
          */
 
@@ -746,6 +820,7 @@
 
         // 4. 遊戲全域狀態
         const state = {
+            game: (() => { try { return localStorage.getItem('xiangqi-game') === 'xq' ? 'xq' : 'banqi'; } catch (e) { return 'banqi'; } })(), // 'banqi' | 'xq'
             mode: 'ai', // 'ai' | 'pvp'
             board: [], // 4x8 二維陣列
             currentTurn: 1, // 1: 玩家1, 2: AI 或 玩家2
@@ -834,7 +909,8 @@
 
         function spawnComicText(r, c, text, colorClass = 'text-yellow-300') {
             try {
-                const cellEl = elBoard.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+                const root = state.game === 'xq' ? elXq : elBoard;
+                const cellEl = root.querySelector(`[data-r="${r}"][data-c="${c}"]`);
                 if (!cellEl) return;
                 const boardRect = elBoardWrapper.getBoundingClientRect();
                 const cellRect = cellEl.getBoundingClientRect();
@@ -857,6 +933,14 @@
 
         // 7. 遊戲初始化與核心規則判定
         function initGame() {
+            if (state.game === 'xq') {
+                state.gameOver = true;          // 讓暗棋還沒跑完的計時器停下來
+                state.aiThinking = false;
+                xqInit();
+                return;
+            }
+            xq.gen++;
+            xq.over = true;
             state.mindRead = null;
             state.aiPromise = null;
             state.aiSeed = Math.random();
@@ -943,7 +1027,7 @@
                 const label = btn.dataset.rule === 'chain' ? '🔥 連吃' : '🎲 暗吃';
                 btn.textContent = `${label}${on ? '開' : '關'}`;
                 btn.title = on ? '點一下關閉這條規則' : '點一下開啟這條規則';
-                btn.className = 'rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2 ' +
+                btn.className = 'banqi-only rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2 ' +
                     (on ? 'bg-violet-500 text-white border-violet-700' : 'bg-slate-200 text-slate-500 border-slate-400');
             });
         }
@@ -1722,6 +1806,7 @@
 
         // 讀心術：偷看阿棋伯下一步想怎麼走
         function readMind() {
+            if (state.game === 'xq') { xqReadMind(); return; }
             if (state.gameOver || state.aiThinking) return;
             if (state.mode !== 'ai') {
                 setDialogue('讀心術只能讀電腦阿棋伯的心喔！雙人對戰時，要自己猜朋友在想什麼。', '🔮');
@@ -2166,20 +2251,24 @@
         }
 
         function renderDeadPieces() {
-            elDeadRedCount.textContent = state.deadPieces.red.length;
-            elDeadBlackCount.textContent = state.deadPieces.black.length;
+            renderDeadList(state.deadPieces);
+        }
+        function renderDeadList(dead) {
+            elDeadRedCount.textContent = dead.red.length;
+            elDeadBlackCount.textContent = dead.black.length;
 
-            elDeadRed.innerHTML = state.deadPieces.red
+            elDeadRed.innerHTML = dead.red
                 .map(p => `<span class="inline-flex shrink-0 items-center justify-center w-[19px] h-[19px] text-[11px] rounded-full bg-red-100 border border-red-400 text-red-700 text-xs font-black" title="${p.title}">${p.type}</span>`)
                 .join('');
 
-            elDeadBlack.innerHTML = state.deadPieces.black
+            elDeadBlack.innerHTML = dead.black
                 .map(p => `<span class="inline-flex shrink-0 items-center justify-center w-[19px] h-[19px] text-[11px] rounded-full bg-slate-200 border border-slate-500 text-slate-900 text-xs font-black" title="${p.title}">${p.type}</span>`)
                 .join('');
         }
 
         // 10. 技能與按鈕事件綁定
         function performUndo() {
+            if (state.game === 'xq') { xqUndo(); return; }
             if (state.gameOver || state.aiThinking || state.history.length === 0) return;
             state.mindRead = null;
             state.aiPromise = null;
@@ -2219,6 +2308,7 @@
                 initGame();
             });
 
+            document.getElementById('btn-game').addEventListener('click', switchGame);
             document.getElementById('btn-tutorial').addEventListener('click', () => { SoundFX.playFlip(); startTutorial(); });
             document.getElementById('tut-prev').addEventListener('click', () => { if (tut.i > 0) loadLesson(tut.i - 1); });
             document.getElementById('tut-retry').addEventListener('click', () => loadLesson(tut.i));
@@ -2262,6 +2352,7 @@
             elBtnStopChain.addEventListener('click', stopChainCapture);
 
             btnPeek.addEventListener('click', () => {
+                if (state.game === 'xq') { xqPeek(); return; }
                 if (state.gameOver || state.aiThinking || state.chainPiece) return;
                 state.peekMode = !state.peekMode;
                 state.selected = null;
@@ -2277,14 +2368,674 @@
             btnTaunt.addEventListener('click', readMind);
 
             btnSurrender.addEventListener('click', () => {
+                if (state.game === 'xq') { xqSurrender(); return; }
                 if (state.gameOver || state.aiThinking) return;
                 const winner = state.currentTurn === 1 ? 2 : 1;
                 triggerGameOver(winner, '有人先認輸了，下一盤再加油！');
             });
         }
 
+        // =====================================================================
+        // 🐘 大盤象棋：標準象棋規則（9 路 × 10 行），一樣有阿棋伯和搞笑特效
+        // 紅隊在下面先走；跟電腦下時你是紅隊，阿棋伯是黑隊
+        // =====================================================================
+        const XQ_S = 60, XQ_M = 36;   // 格距、邊界
+        const XQ_NAME = {
+            red:   { K: '帥', A: '仕', B: '相', R: '俥', N: '傌', C: '炮', P: '兵' },
+            black: { K: '將', A: '士', B: '象', R: '車', N: '馬', C: '包', P: '卒' }
+        };
+        const XQ_VAL = { K: 10000, R: 900, C: 450, N: 400, B: 200, A: 200, P: 100 };
+        const XQ_TIPS = {
+            K: '只能在九宮格（有斜線的那塊）裡，上下左右一次走一格。兩個大王不能在同一條直線上面對面。',
+            A: '只能在九宮格裡，一次斜走一格。',
+            B: '斜走兩格（走「田」字）；田字中間被擋住（塞象眼）就不能走，也不能過河。',
+            R: '直的、橫的，幾格都可以走，但不能跳過別的棋。',
+            N: '走「日」字：先直走一格，再斜走一格；直走那一格被擋住（拐馬腳）就不能走。',
+            C: '走路跟車一樣；吃子一定要隔著剛好一顆棋，跳過去打。',
+            P: '只能往前走一格；過了河以後，也可以往左、往右走一格，但永遠不能後退。'
+        };
+        const XQ_LINES = {
+            start: [
+                '「大盤象棋開打！紅隊先走，阿棋伯讓你先！」',
+                '「三十二顆棋子排好排滿，看誰先抓到對方的大王！」',
+                '「先說好，輸贏都要笑著說：好棋！」'
+            ],
+            aiCheck: [
+                '「將軍！！阿棋伯來敲門啦，叩叩叩！🚪」',
+                '「將軍！你的大王要搬家囉，快快快！」',
+                '「嘿嘿，將軍！看你怎麼救！😏」'
+            ],
+            aiInCheck: [
+                '「哇！被將軍了！大王快躲到床底下！😱」',
+                '「什麼？！你偷偷繞到我家後門了？！」',
+                '「好險好險……先讓我的大王喘口氣！😰」'
+            ],
+            pvpCheck: ['「將軍！！大王快想辦法逃！」'],
+            pawnCross: [
+                '「小兵過河啦！現在可以往左、往右走，變得超厲害！🏊」',
+                '「過了河的小兵像吃了菠菜，力氣變大啦！💪」'
+            ],
+            aiPawnCross: ['「我的小卒游過河囉！小心他左右開弓！🏊」'],
+            doze: [
+                '「呼……呼……啊？我剛剛下了哪一步？😴」',
+                '「阿棋伯打了個瞌睡，手一滑就下下去了……」'
+            ],
+            aiEatBig: [
+                '「哈哈！你的大傢伙被我請去休息區囉！😆」',
+                '「這一步我等好久了，終於等到啦！」'
+            ],
+            aiEat: [
+                '「吃一顆！阿棋伯肚子還有點餓～😋」',
+                '「謝謝招待！下一顆是誰呢？」'
+            ],
+            playerEat: [
+                '「哎呀，被吃掉一顆，沒關係我還有很多！」',
+                '「好棋！不過阿棋伯還沒認輸喔！」'
+            ],
+            aiMove: [
+                '「嗯……這步棋高深莫測，你猜我在想什麼？」',
+                '「慢慢走、慢慢想，下象棋要有耐心！」',
+                '「換你囉！想好再走，不要急！」'
+            ],
+            hint: [
+                '「喂！你在偷看高手筆記！好啦，藍框那步好像不錯……」',
+                '「偷看妙招被我發現了！看完記得自己想想為什麼喔！」'
+            ]
+        };
+
+        const xq = {
+            board: [], turn: 'red', sel: null, moves: [], last: null,
+            dead: { red: [], black: [] }, history: [], seen: {}, quiet: 0,
+            over: false, thinking: false, mind: null, promise: null, hint: null, gen: 0
+        };
+        const elXq = document.getElementById('xq-board');
+
+        const xqOther = color => (color === 'red' ? 'black' : 'red');
+        const xqIn = (r, c) => r >= 0 && r < 10 && c >= 0 && c < 9;
+        const xqPalace = (color, r, c) => c >= 3 && c <= 5 && (color === 'red' ? r >= 7 : r <= 2);
+        const xqOwnSide = (color, r) => (color === 'red' ? r >= 5 : r <= 4);
+        const xqHumanColor = () => (state.mode === 'ai' ? 'red' : xq.turn);
+
+        function xqSetup() {
+            const b = Array.from({ length: 10 }, () => Array(9).fill(null));
+            let id = 1;
+            const mk = (color, k) => {
+                const type = XQ_NAME[color][k];
+                const d = PIECE_DEFS[color].find(x => x.type === type);
+                return { id: id++, color, type, k, title: d.title, emoji: d.emoji };
+            };
+            ['R', 'N', 'B', 'A', 'K', 'A', 'B', 'N', 'R'].forEach((k, c) => { b[0][c] = mk('black', k); b[9][c] = mk('red', k); });
+            [1, 7].forEach(c => { b[2][c] = mk('black', 'C'); b[7][c] = mk('red', 'C'); });
+            [0, 2, 4, 6, 8].forEach(c => { b[3][c] = mk('black', 'P'); b[6][c] = mk('red', 'P'); });
+            return b;
+        }
+
+        // 不管會不會讓自己大王被將，先列出這顆棋照走法能去的格子
+        function xqPseudo(b, r, c) {
+            const p = b[r][c];
+            const col = p.color;
+            const out = [];
+            const add = (tr, tc) => {
+                if (!xqIn(tr, tc)) return;
+                const t = b[tr][tc];
+                if (t && t.color === col) return;
+                out.push([tr, tc]);
+            };
+            const ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            const DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+            switch (p.k) {
+                case 'K':
+                    ORTH.forEach(([dr, dc]) => { if (xqPalace(col, r + dr, c + dc)) add(r + dr, c + dc); });
+                    break;
+                case 'A':
+                    DIAG.forEach(([dr, dc]) => { if (xqPalace(col, r + dr, c + dc)) add(r + dr, c + dc); });
+                    break;
+                case 'B':
+                    DIAG.forEach(([dr, dc]) => {
+                        const tr = r + 2 * dr, tc = c + 2 * dc;
+                        if (xqIn(tr, tc) && xqOwnSide(col, tr) && !b[r + dr][c + dc]) add(tr, tc);
+                    });
+                    break;
+                case 'N':
+                    [[-1, 0, [[-2, -1], [-2, 1]]], [1, 0, [[2, -1], [2, 1]]], [0, -1, [[-1, -2], [1, -2]]], [0, 1, [[-1, 2], [1, 2]]]]
+                        .forEach(([lr, lc, ts]) => {
+                            if (!xqIn(r + lr, c + lc) || b[r + lr][c + lc]) return;
+                            ts.forEach(([dr, dc]) => add(r + dr, c + dc));
+                        });
+                    break;
+                case 'R':
+                    ORTH.forEach(([dr, dc]) => {
+                        let tr = r + dr, tc = c + dc;
+                        while (xqIn(tr, tc)) {
+                            add(tr, tc);
+                            if (b[tr][tc]) break;
+                            tr += dr; tc += dc;
+                        }
+                    });
+                    break;
+                case 'C':
+                    ORTH.forEach(([dr, dc]) => {
+                        let tr = r + dr, tc = c + dc;
+                        while (xqIn(tr, tc) && !b[tr][tc]) { out.push([tr, tc]); tr += dr; tc += dc; }
+                        tr += dr; tc += dc;   // 跳過砲架
+                        while (xqIn(tr, tc)) {
+                            if (b[tr][tc]) { if (b[tr][tc].color !== col) out.push([tr, tc]); break; }
+                            tr += dr; tc += dc;
+                        }
+                    });
+                    break;
+                case 'P': {
+                    const fwd = col === 'red' ? -1 : 1;
+                    add(r + fwd, c);
+                    if (!xqOwnSide(col, r)) { add(r, c - 1); add(r, c + 1); }
+                    break;
+                }
+            }
+            return out;
+        }
+
+        function xqFindKing(b, color) {
+            for (let r = 0; r < 10; r++) for (let c = 3; c <= 5; c++) {
+                const p = b[r][c];
+                if (p && p.k === 'K' && p.color === color) return [r, c];
+            }
+            return null;
+        }
+        function xqKingsFacing(b) {
+            const a = xqFindKing(b, 'red'), k = xqFindKing(b, 'black');
+            if (!a || !k || a[1] !== k[1]) return false;
+            for (let r = k[0] + 1; r < a[0]; r++) if (b[r][a[1]]) return false;
+            return true;
+        }
+        function xqAttacked(b, r, c, byColor) {
+            for (let i = 0; i < 10; i++) for (let j = 0; j < 9; j++) {
+                const p = b[i][j];
+                if (p && p.color === byColor && xqPseudo(b, i, j).some(([tr, tc]) => tr === r && tc === c)) return true;
+            }
+            return false;
+        }
+        function xqInCheck(b, color) {
+            const k = xqFindKing(b, color);
+            if (!k) return true;
+            return xqKingsFacing(b) || xqAttacked(b, k[0], k[1], xqOther(color));
+        }
+        function xqMake(b, m) { const cap = b[m.tr][m.tc]; b[m.tr][m.tc] = b[m.fr][m.fc]; b[m.fr][m.fc] = null; return cap; }
+        function xqUnmake(b, m, cap) { b[m.fr][m.fc] = b[m.tr][m.tc]; b[m.tr][m.tc] = cap; }
+        function xqSafe(b, m, color) { const cap = xqMake(b, m); const ok = !xqInCheck(b, color); xqUnmake(b, m, cap); return ok; }
+
+        function xqLegalFrom(b, r, c) {
+            const p = b[r][c];
+            if (!p) return [];
+            return xqPseudo(b, r, c)
+                .map(([tr, tc]) => ({ fr: r, fc: c, tr, tc }))
+                .filter(m => xqSafe(b, m, p.color));
+        }
+        function xqLegal(b, color) {
+            const all = [];
+            for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
+                const p = b[r][c];
+                if (p && p.color === color) all.push(...xqLegalFrom(b, r, c));
+            }
+            return all;
+        }
+
+        // ===== 阿棋伯的腦袋：往後想兩步（自己一步、對手一步） =====
+        function xqEval(b, color) {
+            let s = 0;
+            for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
+                const p = b[r][c];
+                if (!p) continue;
+                let v = XQ_VAL[p.k];
+                if (p.k === 'P' && !xqOwnSide(p.color, r)) v += 90 - Math.abs(c - 4) * 8;
+                if (p.k === 'N' || p.k === 'C') v += (4 - Math.abs(c - 4)) * 6;
+                if (p.k === 'R' || p.k === 'N') v += (p.color === 'red' ? 9 - r : r) * 4;
+                s += p.color === color ? v : -v;
+            }
+            return s;
+        }
+        function xqSearch(b, color, depth, alpha, beta) {
+            if (depth === 0) return xqEval(b, color);
+            const ms = xqLegal(b, color);
+            if (!ms.length) return -50000 - depth;      // 被將死或困斃
+            ms.sort((x, y) => (b[y.tr][y.tc] ? XQ_VAL[b[y.tr][y.tc].k] : 0) - (b[x.tr][x.tc] ? XQ_VAL[b[x.tr][x.tc].k] : 0));
+            for (const m of ms) {
+                const cap = xqMake(b, m);
+                const sc = -xqSearch(b, xqOther(color), depth - 1, -beta, -alpha);
+                xqUnmake(b, m, cap);
+                if (sc > alpha) alpha = sc;
+                if (alpha >= beta) break;
+            }
+            return alpha;
+        }
+        // 算出 color 這一方最想走的那一步（不動真正的盤面）；canDoze：阿棋伯會不會打瞌睡
+        function xqPlanFor(color, canDoze) {
+            const b = xq.board.map(row => row.slice());
+            const ms = xqLegal(b, color);
+            if (!ms.length) return null;
+            const scored = ms.map(m => {
+                const cap = xqMake(b, m);
+                const sc = -xqSearch(b, xqOther(color), 1, -Infinity, Infinity);
+                xqUnmake(b, m, cap);
+                return { ...m, score: sc + Math.random() * 20 };
+            }).sort((x, y) => y.score - x.score);
+            let pick = scored[0];
+            if (canDoze && pick.score < 40000 && Math.random() < 0.08) {
+                const ok = scored.filter(m => m.score >= scored[0].score - 250);
+                pick = { ...ok[Math.floor(Math.random() * ok.length)], doze: true };
+            }
+            return pick;
+        }
+        // 讀心術說到做到：你沒擋、沒逃，阿棋伯就照讀到的那一步走
+        function xqKept() {
+            const pr = xq.promise;
+            if (!pr) return null;
+            const me = xq.board[pr.fr][pr.fc];
+            const t = xq.board[pr.tr][pr.tc];
+            if (!me || me.id !== pr.meId) return null;
+            if ((t ? t.id : null) !== pr.toId) return null;
+            return xqLegalFrom(xq.board, pr.fr, pr.fc).some(m => m.tr === pr.tr && m.tc === pr.tc) ? pr : null;
+        }
+
+        // ===== 開局、點擊、走棋 =====
+        function xqInit() {
+            xq.gen++;
+            xq.board = xqSetup();
+            xq.turn = 'red';
+            xq.sel = null; xq.moves = []; xq.last = null;
+            xq.dead = { red: [], black: [] };
+            xq.history = []; xq.seen = {}; xq.quiet = 0;
+            xq.over = false; xq.thinking = false;
+            xq.mind = null; xq.promise = null; xq.hint = null;
+            modalGameOver.classList.add('hidden');
+            modalGameOver.classList.remove('flex');
+            elOpponentName.textContent = state.mode === 'ai' ? '電腦「阿棋伯」' : '雙人對戰模式';
+            setDialogue(pickRandom(XQ_LINES.start), '😏');
+            elPieceInfo.textContent = '💡 先點自己的紅色棋子：綠點是可以走的地方，紅圈是可以吃的棋。';
+            xqRenderAll();
+        }
+
+        function xqCanAct() {
+            return !xq.over && !xq.thinking && !(state.mode === 'ai' && xq.turn === 'black');
+        }
+
+        function xqWhyNot(sel, r, c) {
+            const p = xq.board[sel.r][sel.c];
+            const dr = r - sel.r, dc = c - sel.c;
+            const pseudo = xqPseudo(xq.board, sel.r, sel.c).some(([tr, tc]) => tr === r && tc === c);
+            if (pseudo) {
+                const b = xq.board.map(row => row.slice());
+                xqMake(b, { fr: sel.r, fc: sel.c, tr: r, tc: c });
+                if (xqKingsFacing(b)) return '「兩個大王不能面對面瞪眼睛！中間要有棋隔著！👀」';
+                return xqInCheck(xq.board, p.color)
+                    ? '「你的大王被將軍了！這步救不了他，先想辦法保護大王！」'
+                    : '「不行喔！這樣走，你的大王會被吃掉！」';
+            }
+            if (p.k === 'N' && ((Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2))) {
+                const lr = Math.abs(dr) === 2 ? sel.r + dr / 2 : sel.r, lc = Math.abs(dc) === 2 ? sel.c + dc / 2 : sel.c;
+                if (xq.board[lr][lc]) return '「拐馬腳！前面那一格有棋擋住，馬跳不過去！🦙」';
+            }
+            if (p.k === 'B' && Math.abs(dr) === 2 && Math.abs(dc) === 2) {
+                if (!xqOwnSide(p.color, r)) return '「大象怕水，不能過河！🐘」';
+                if (xq.board[sel.r + dr / 2][sel.c + dc / 2]) return '「塞象眼！田字中間有棋擋住，象走不過去！」';
+            }
+            if ((p.k === 'K' || p.k === 'A') && !xqPalace(p.color, r, c)) return '「大王和士只能待在九宮格（有斜線那塊）裡面喔！」';
+            if (p.k === 'P' && (dr === (p.color === 'red' ? 1 : -1))) return '「小兵只會往前衝，不能後退！」';
+            if (p.k === 'P' && dr === 0 && xqOwnSide(p.color, sel.r)) return '「小兵還沒過河，只能往前走！過了河才能橫著走。」';
+            if (p.k === 'C' && xq.board[r][c]) return '「炮要吃子，中間一定要隔著剛好一顆棋！」';
+            return null;
+        }
+
+        function xqClick(r, c) {
+            if (!xqCanAct()) return;
+            const p = xq.board[r][c];
+            if (xq.sel) {
+                const m = xq.moves.find(m => m.tr === r && m.tc === c);
+                if (m) { xqSaveSnapshot(); xqDoMove(m); return; }
+            }
+            if (p && p.color === xq.turn) {
+                if (xq.sel && xq.sel.r === r && xq.sel.c === c) {
+                    xq.sel = null; xq.moves = [];
+                } else {
+                    xq.sel = { r, c };
+                    xq.moves = xqLegalFrom(xq.board, r, c);
+                    SoundFX.playFlip();
+                    elPieceInfo.textContent = `${p.emoji} ${p.title}（${p.type}）：${XQ_TIPS[p.k]}` +
+                        (xq.moves.length ? '' : ' 這顆現在沒有地方可以走。');
+                }
+                xqRenderBoard();
+                return;
+            }
+            if (xq.sel) {
+                const why = xqWhyNot(xq.sel, r, c);
+                if (why) { SoundFX.playSilly(); setDialogue(why, '🤓'); }
+            }
+            xq.sel = null; xq.moves = [];
+            xqRenderBoard();
+        }
+
+        function xqSaveSnapshot() {
+            xq.history.push({
+                board: xq.board.map(row => row.slice()),
+                turn: xq.turn, last: xq.last,
+                dead: { red: xq.dead.red.slice(), black: xq.dead.black.slice() },
+                seen: { ...xq.seen }, quiet: xq.quiet
+            });
+            if (xq.history.length > 300) xq.history.shift();
+        }
+
+        function xqSig() {
+            return xq.turn + xq.board.map(row => row.map(p => (p ? p.color[0] + p.k : '.')).join('')).join('/');
+        }
+
+        // 真的走一步，並處理音效、搞笑字、將軍和勝負
+        function xqDoMove(m) {
+            const b = xq.board;
+            const mover = b[m.fr][m.fc];
+            const cap = xqMake(b, m);
+            const byAI = state.mode === 'ai' && mover.color === 'black';
+            xq.last = m;
+            xq.sel = null; xq.moves = []; xq.mind = null; xq.hint = null;
+            xqRenderBoard();
+
+            let said = false;
+            if (cap) {
+                xq.dead[cap.color].push(cap);
+                xq.quiet = 0;
+                const big = cap.k === 'R' || cap.k === 'C' || cap.k === 'N';
+                if (mover.k === 'C') {
+                    SoundFX.playCannon(); shakeBoard();
+                    spawnComicText(m.tr, m.tc, '砰！隔山打牛！💥', 'text-orange-300');
+                } else {
+                    SoundFX.playCapture();
+                    spawnComicText(m.tr, m.tc, `吃掉${cap.type}！`, 'text-yellow-300');
+                }
+                if (state.mode === 'ai') {
+                    if (byAI) setDialogue(pickRandom(big ? XQ_LINES.aiEatBig : XQ_LINES.aiEat), big ? '😆' : '😋');
+                    else setDialogue(pickRandom(big ? COMEDY_LINES.aiLostBig : XQ_LINES.playerEat), big ? '😱' : '😅');
+                } else {
+                    setDialogue(pickRandom(COMEDY_LINES.normalCapture), '😋');
+                }
+                said = true;
+            } else {
+                xq.quiet++;
+                SoundFX.playMove();
+                if (mover.k === 'P' && xqOwnSide(mover.color, m.fr) && !xqOwnSide(mover.color, m.tr)) {
+                    spawnComicText(m.tr, m.tc, '過河啦！🏊', 'text-sky-300');
+                    setDialogue(pickRandom(byAI ? XQ_LINES.aiPawnCross : XQ_LINES.pawnCross), byAI ? '😏' : '😮');
+                    said = true;
+                } else if (mover.k === 'N' && Math.random() < 0.35) {
+                    spawnComicText(m.tr, m.tc, '噠噠噠～', 'text-amber-200');
+                } else if (mover.k === 'R' && Math.random() < 0.35) {
+                    spawnComicText(m.tr, m.tc, '咻～', 'text-sky-200');
+                }
+            }
+
+            const opp = xqOther(mover.color);
+            const oppMoves = xqLegal(b, opp);
+            const check = xqInCheck(b, opp);
+            if (!oppMoves.length) {
+                xqGameOver(mover.color, check ? '將死了！大王怎麼走都逃不掉！' : '困斃了！輪到的人一步都不能走，也算輸！');
+                return { check, over: true };
+            }
+            if (check) {
+                SoundFX.playEpic(); shakeBoard();
+                const k = xqFindKing(b, opp);
+                spawnComicText(k[0], k[1], '將軍！！', 'text-red-300');
+                if (state.mode === 'ai') setDialogue(pickRandom(byAI ? XQ_LINES.aiCheck : XQ_LINES.aiInCheck), byAI ? '😏' : '😱');
+                else setDialogue(pickRandom(XQ_LINES.pvpCheck), '📣');
+                said = true;
+            }
+            xq.turn = opp;
+            const sig = xqSig();
+            xq.seen[sig] = (xq.seen[sig] || 0) + 1;
+            if (xq.seen[sig] >= 3) { xqGameOver(null, '同樣的棋盤出現三次了，算和棋！'); return { check, over: true }; }
+            if (xq.quiet >= 120) { xqGameOver(null, '已經 60 回合沒有人吃子了，算和棋！'); return { check, over: true }; }
+            if (byAI && !said && Math.random() < 0.4) setDialogue(pickRandom(XQ_LINES.aiMove), '🤔');
+
+            if (state.mode === 'ai' && opp === 'black') {
+                xq.thinking = true;
+                elPieceInfo.textContent = '🤔 阿棋伯想一想……';
+                const g = xq.gen;
+                setTimeout(() => { if (g === xq.gen) xqAITurn(); }, 650);
+            } else {
+                elPieceInfo.textContent = check
+                    ? '⚠️ 你的大王被將軍了！快把大王移開、擋住，或吃掉來將軍的棋！'
+                    : (state.mode === 'ai' ? '💡 輪到你了！點自己的紅色棋子。' : `💡 輪到${opp === 'red' ? '紅隊（玩家 1）' : '黑隊（玩家 2）'}了！`);
+            }
+            xqRenderAll();
+            return { check, over: false };
+        }
+
+        function xqAITurn() {
+            if (xq.over) return;
+            xq.thinking = false;
+            const plan = xqKept() || xqPlanFor('black', true);
+            xq.promise = null;
+            xq.mind = null;
+            if (!plan) { xqGameOver('red', '阿棋伯沒有棋可以走了！'); return; }
+            const res = xqDoMove(plan);
+            if (plan.doze && !res.check && !res.over) setDialogue(pickRandom(XQ_LINES.doze), '😴');
+        }
+
+        function xqGameOver(winner, reason) {
+            xq.over = true;
+            xq.thinking = false;
+            xq.gen++;
+            xqRenderAll();
+            if (!winner) {
+                SoundFX.playSilly();
+                elGameOverEmoji.textContent = '🤝';
+                elGameOverTitle.textContent = '和棋！';
+                elGameOverDesc.textContent = `${reason} 兩邊都很厲害，握握手說一聲「好棋」！`;
+                setDialogue('「平手！你跟阿棋伯一樣厲害，再來一盤！」', '🤝');
+            } else if (state.mode === 'ai') {
+                if (winner === 'red') {
+                    SoundFX.playWin();
+                    elGameOverEmoji.textContent = '🏆';
+                    elGameOverTitle.textContent = '恭喜你贏了！';
+                    elGameOverDesc.textContent = `${reason} 阿棋伯跟你握手說：好棋！`;
+                    setDialogue('「好棋好棋！我輸得心服口服，再來一盤吧！」', '😭');
+                } else {
+                    SoundFX.playLose();
+                    elGameOverEmoji.textContent = '🤣';
+                    elGameOverTitle.textContent = '阿棋伯笑到最後！';
+                    elGameOverDesc.textContent = `${reason} 輸了沒關係，跟阿棋伯說一聲「好棋」，再來一盤！`;
+                    setDialogue('「哈哈！這盤我贏了，謝謝你陪我下棋！」', '😎');
+                }
+            } else {
+                SoundFX.playWin();
+                elGameOverEmoji.textContent = '🎉';
+                elGameOverTitle.textContent = `${winner === 'red' ? '紅隊（玩家 1）' : '黑隊（玩家 2）'}獲勝！`;
+                elGameOverDesc.textContent = `${reason} 兩個人握握手，說一聲「好棋」！`;
+            }
+            modalGameOver.classList.remove('hidden');
+            modalGameOver.classList.add('flex');
+        }
+
+        // ===== 小技能 =====
+        function xqReadMind() {
+            if (xq.over || xq.thinking) return;
+            if (state.mode !== 'ai') {
+                setDialogue('讀心術只能讀電腦阿棋伯的心喔！雙人對戰時，要自己猜朋友在想什麼。', '🔮');
+                return;
+            }
+            const plan = xqKept() || xqPlanFor('black', true);
+            SoundFX.playSilly();
+            if (!plan) {
+                xq.mind = null;
+                setDialogue('阿棋伯心裡一片空白……他好像沒有棋可以走了！', '🔮');
+                xqRenderBoard();
+                return;
+            }
+            const me = xq.board[plan.fr][plan.fc];
+            const target = xq.board[plan.tr][plan.tc];
+            plan.meId = me.id;
+            plan.toId = target ? target.id : null;
+            xq.promise = plan;
+            xq.mind = { from: [plan.fr, plan.fc], to: [plan.tr, plan.tc] };
+            const b = xq.board.map(row => row.slice());
+            xqMake(b, plan);
+            const checks = xqInCheck(b, 'red');
+            const nm = p => `${p.color === 'red' ? '紅' : '黑'}${p.type}`;
+            let text;
+            if (target) text = `阿棋伯心裡想：「我要用${nm(me)}吃掉你的${nm(target)}！」`;
+            else if (checks) text = `阿棋伯心裡想：「我要把${nm(me)}走到紅框那一格，將你的軍！」`;
+            else text = `阿棋伯心裡想：「我要把${nm(me)}走到紅框那一格。」`;
+            setDialogue('🔮 ' + text, '🔮');
+            xqRenderBoard();
+        }
+
+        function xqPeek() {
+            if (!xqCanAct()) return;
+            const plan = xqPlanFor(xq.turn, false);
+            if (!plan) return;
+            xq.hint = { from: [plan.fr, plan.fc], to: [plan.tr, plan.tc] };
+            xq.sel = null; xq.moves = [];
+            SoundFX.playSilly();
+            setDialogue(pickRandom(XQ_LINES.hint), '👀');
+            const p = xq.board[plan.fr][plan.fc];
+            elPieceInfo.textContent = `👀 高手筆記：把藍框的${p.type}走到藍圈那一格試試看！`;
+            xqRenderBoard();
+        }
+
+        function xqUndo() {
+            if (xq.over || xq.thinking || !xq.history.length) return;
+            const snap = xq.history.pop();
+            xq.board = snap.board; xq.turn = snap.turn; xq.last = snap.last;
+            xq.dead = snap.dead; xq.seen = snap.seen; xq.quiet = snap.quiet;
+            xq.sel = null; xq.moves = []; xq.mind = null; xq.promise = null; xq.hint = null;
+            SoundFX.playSilly();
+            setDialogue(pickRandom(COMEDY_LINES.undoUsed), '😒');
+            elPieceInfo.textContent = '⏪ 已發動「手滑悔棋」，回到你上一步之前了！';
+            xqRenderAll();
+        }
+
+        function xqSurrender() {
+            if (xq.over || xq.thinking) return;
+            xqGameOver(state.mode === 'ai' ? 'black' : xqOther(xq.turn), '有人先認輸了，下一盤再加油！');
+        }
+
+        // ===== 畫面 =====
+        function xqDrawLines() {
+            const X = c => XQ_M + c * XQ_S, Y = r => XQ_M + r * XQ_S;
+            const L = (x1, y1, x2, y2, w = 2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#92400e" stroke-width="${w}"/>`;
+            let g = '';
+            for (let r = 0; r < 10; r++) g += L(X(0), Y(r), X(8), Y(r));
+            for (let c = 0; c < 9; c++) {
+                if (c === 0 || c === 8) g += L(X(c), Y(0), X(c), Y(9));
+                else { g += L(X(c), Y(0), X(c), Y(4)); g += L(X(c), Y(5), X(c), Y(9)); }
+            }
+            g += L(X(3), Y(0), X(5), Y(2)) + L(X(5), Y(0), X(3), Y(2)) + L(X(3), Y(7), X(5), Y(9)) + L(X(5), Y(7), X(3), Y(9));
+            g += `<rect x="${X(0) - 6}" y="${Y(0) - 6}" width="${8 * XQ_S + 12}" height="${9 * XQ_S + 12}" fill="none" stroke="#78350f" stroke-width="4" rx="4"/>`;
+            const mid = (Y(4) + Y(5)) / 2 + 10;
+            g += `<text x="${X(2)}" y="${mid}" text-anchor="middle" font-size="28" font-weight="900" fill="#92400e" letter-spacing="14">楚河</text>`;
+            g += `<text x="${X(6)}" y="${mid}" text-anchor="middle" font-size="28" font-weight="900" fill="#92400e" letter-spacing="14">漢界</text>`;
+            return `<svg width="552" height="612" style="position:absolute;left:0;top:0;pointer-events:none">${g}</svg>`;
+        }
+
+        function xqRenderBoard() {
+            elXq.innerHTML = xqDrawLines();
+            const isAt = (a, r, c) => a && a[0] === r && a[1] === c;
+            const checkKing = !xq.over && xqInCheck(xq.board, xq.turn) ? xqFindKing(xq.board, xq.turn) : null;
+            for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) {
+                const p = xq.board[r][c];
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.dataset.r = r; cell.dataset.c = c;
+                cell.className = 'xq-cell';
+                cell.style.left = `${XQ_M + c * XQ_S - 30}px`;
+                cell.style.top = `${XQ_M + r * XQ_S - 30}px`;
+                const lm = xq.last;
+                if (lm && ((lm.fr === r && lm.fc === c) || (lm.tr === r && lm.tc === c))) cell.classList.add('xq-last');
+                if (xq.mind) {
+                    if (isAt(xq.mind.from, r, c)) cell.classList.add('cell-mind-from');
+                    if (isAt(xq.mind.to, r, c)) cell.classList.add('cell-mind-to');
+                }
+                if (xq.hint) {
+                    if (isAt(xq.hint.from, r, c)) cell.classList.add('xq-hint-from');
+                    if (isAt(xq.hint.to, r, c)) cell.classList.add('xq-hint-to');
+                }
+                const mv = xq.moves.find(m => m.tr === r && m.tc === c);
+                if (mv && p) cell.classList.add('xq-cap');
+                if (p) {
+                    const el = document.createElement('div');
+                    el.className = `chess-piece xq-piece ${p.color === 'red' ? 'piece-red' : 'piece-black'}`;
+                    if (xq.sel && xq.sel.r === r && xq.sel.c === c) el.classList.add('piece-selected');
+                    if (isAt(checkKing, r, c)) el.classList.add('xq-check');
+                    el.innerHTML = `<span class="text-2xl font-black leading-none">${p.type}</span><span class="text-[10px] leading-none mt-0.5">${p.emoji}</span>`;
+                    cell.appendChild(el);
+                } else if (mv) {
+                    const dot = document.createElement('span');
+                    dot.className = 'w-4 h-4 rounded-full bg-emerald-500/80 shadow-sm';
+                    cell.appendChild(dot);
+                }
+                cell.addEventListener('click', () => xqClick(r, c));
+                elXq.appendChild(cell);
+            }
+        }
+
+        function xqRenderHUD() {
+            const ai = state.mode === 'ai';
+            const n1 = ai ? '你' : '玩家 1', n2 = ai ? '阿棋伯' : '玩家 2';
+            elP1Label.textContent = `${n1} (紅隊)`;
+            elP2Label.textContent = `${n2} (黑隊)`;
+            elP1Dot.className = 'w-4 h-4 rounded-full border-2 shrink-0 bg-red-500 border-red-700';
+            elP2Dot.className = 'w-4 h-4 rounded-full border-2 shrink-0 bg-slate-800 border-slate-950';
+            const redLeft = 16 - xq.dead.red.length, blackLeft = 16 - xq.dead.black.length;
+            elP1Score.textContent = redLeft; elP2Score.textContent = blackLeft;
+            elP1Sub.textContent = `剩餘 ${redLeft} 子`; elP2Sub.textContent = `剩餘 ${blackLeft} 子`;
+            const t1 = xq.turn === 'red' && !xq.over, t2 = xq.turn === 'black' && !xq.over;
+            ['border-amber-500', 'ring-2', 'ring-amber-300'].forEach(k => { elPanelP1.classList.toggle(k, t1); elPanelP2.classList.toggle(k, t2); });
+            const inCheck = !xq.over && xqInCheck(xq.board, xq.turn);
+            if (xq.over) {
+                elTurnBadge.textContent = '對戰結束！';
+                elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-slate-600 text-white shadow-sm';
+            } else if (xq.thinking) {
+                elTurnBadge.textContent = '阿棋伯想一想…';
+                elTurnBadge.className = 'text-xs sm:text-sm font-black px-3 py-0.5 rounded-full bg-amber-500 text-white shadow-sm animate-pulse';
+            } else {
+                const who = xq.turn === 'red' ? n1 : n2;
+                elTurnBadge.textContent = inCheck ? `⚠️ ${who}被將軍了！` : `輪到${who}走棋！`;
+                elTurnBadge.className = `text-xs sm:text-sm font-black px-3 py-0.5 rounded-full text-white shadow-sm ${xq.turn === 'red' ? 'bg-emerald-600' : 'bg-rose-600'}`;
+            }
+            btnPeek.disabled = !xqCanAct();
+            btnUndo.disabled = xq.over || xq.thinking || xq.history.length === 0;
+            btnSurrender.disabled = xq.over || xq.thinking;
+            btnPeek.classList.remove('ring-4', 'ring-yellow-300');
+            elChainBanner.classList.add('hidden');
+            elChainBanner.classList.remove('flex');
+        }
+
+        function xqRenderAll() {
+            xqRenderBoard();
+            xqRenderHUD();
+            renderDeadList(xq.dead);
+        }
+
+        // 切換玩法：暗棋 ↔ 大盤象棋（記在這台裝置）
+        function applyGameUI() {
+            const isXq = state.game === 'xq';
+            document.getElementById('stage').classList.toggle('xq', isXq);
+            document.getElementById('btn-game').textContent = isXq ? '🀄 玩法：大盤象棋' : '🀄 玩法：暗棋';
+            document.getElementById('rules-title').textContent = isXq ? '📖 大盤象棋玩法說明' : '📖 暗棋玩法說明';
+            btnPeek.textContent = isXq ? '👀 偷看妙招' : '👀 偷瞄一眼';
+        }
+        function switchGame() {
+            if (state.mode === 'tutorial') {
+                setTutorialUI(false);
+                state.mode = 'ai';
+                btnMode.textContent = '🤖 模式：跟電腦下';
+            }
+            state.game = state.game === 'xq' ? 'banqi' : 'xq';
+            try { localStorage.setItem('xiangqi-game', state.game); } catch (e) {}
+            applyGameUI();
+            SoundFX.playFlip();
+            initGame();
+        }
+
         // 啟動遊戲
         window.onload = function () {
+            applyGameUI();
             bindEvents();
             initGame();
         };

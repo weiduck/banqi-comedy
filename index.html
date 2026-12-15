@@ -258,7 +258,6 @@
                     <h1 class="text-lg sm:text-2xl font-black text-amber-950 tracking-tight leading-tight">
                         搞笑暗棋大作戰
                     </h1>
-                    <p id="subtitle-rules" class="text-xs font-bold text-amber-700">小兵逆轉・隔山打牛</p>
                 </div>
             </div>
 
@@ -947,10 +946,6 @@
                 btn.className = 'rule-toggle game-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-b-2 ' +
                     (on ? 'bg-violet-500 text-white border-violet-700' : 'bg-slate-200 text-slate-500 border-slate-400');
             });
-            const parts = ['小兵逆轉', '隔山打牛'];
-            if (state.rules.chain) parts.push('連吃大放送');
-            if (state.rules.blind) parts.push('暗吃碰運氣');
-            document.getElementById('subtitle-rules').textContent = parts.join('・');
         }
         function basicHint() {
             return state.rules.blind

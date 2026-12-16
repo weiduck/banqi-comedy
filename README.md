@@ -34,7 +34,7 @@
 
 單一 `index.html`，用瀏覽器開就好；需要網路（Tailwind、Tone.js、字型從 CDN 載入）。
 
-線上玩：https://weiduck.github.io/banqi-comedy/
+線上玩：https://weiduck.github.io/xiangqi-comedy/
 
 ## 進階規則開關
 

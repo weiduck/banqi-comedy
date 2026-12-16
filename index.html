@@ -449,7 +449,7 @@
                 <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200">
                     <div class="font-black text-amber-900 mb-1">🏆 怎樣算贏</div>
                     <p>紅隊先走，兩邊輪流走一步。把對方的大王（帥／將）<b>將死</b>就贏了：「將軍」是說下一步就能吃掉大王；被將軍又怎麼走都救不了，就是將死。輪到的人一步都不能走（困斃）也算輸。</p>
-                    <p class="mt-1">同樣的棋盤出現 3 次，或 60 回合都沒有人吃子，算<b>和棋</b>。</p>
+                    <p class="mt-1">同樣的棋盤重複出現 3 次：如果是某一方<b>一直將軍</b>（長將）造成的，那一方要換步，不換就<b>算輸</b>；兩邊都只是來回走，算<b>和棋</b>。60 回合都沒有人吃子，也算和棋。</p>
                 </div>
                 <div class="bg-rose-50 p-3 rounded-2xl border border-rose-200">
                     <div class="font-black text-rose-800 mb-1">♟️ 棋子怎麼走</div>
@@ -2445,7 +2445,7 @@
 
         const xq = {
             board: [], turn: 'red', sel: null, moves: [], last: null,
-            dead: { red: [], black: [] }, history: [], seen: {}, quiet: 0,
+            dead: { red: [], black: [] }, history: [], seen: {}, quiet: 0, log: [],
             over: false, thinking: false, mind: null, promise: null, hint: null, gen: 0
         };
         const elXq = document.getElementById('xq-board');
@@ -2614,7 +2614,9 @@
             if (!ms.length) return null;
             const scored = ms.map(m => {
                 const cap = xqMake(b, m);
-                const sc = -xqSearch(b, xqOther(color), 1, -Infinity, Infinity);
+                let sc = -xqSearch(b, xqOther(color), 1, -Infinity, Infinity);
+                // 不要一直將軍、一直重複（長將會被判輸）
+                if (sc < 40000 && (xq.seen[xqSigOf(b, xqOther(color))] || 0) >= 2 && xqInCheck(b, xqOther(color))) sc -= 30000;
                 xqUnmake(b, m, cap);
                 return { ...m, score: sc + Math.random() * 20 };
             }).sort((x, y) => y.score - x.score);
@@ -2643,7 +2645,7 @@
             xq.turn = 'red';
             xq.sel = null; xq.moves = []; xq.last = null;
             xq.dead = { red: [], black: [] };
-            xq.history = []; xq.seen = {}; xq.quiet = 0;
+            xq.history = []; xq.seen = {}; xq.quiet = 0; xq.log = [];
             xq.over = false; xq.thinking = false;
             xq.mind = null; xq.promise = null; xq.hint = null;
             modalGameOver.classList.add('hidden');
@@ -2718,14 +2720,15 @@
                 board: xq.board.map(row => row.slice()),
                 turn: xq.turn, last: xq.last,
                 dead: { red: xq.dead.red.slice(), black: xq.dead.black.slice() },
-                seen: { ...xq.seen }, quiet: xq.quiet
+                seen: { ...xq.seen }, quiet: xq.quiet, logLen: xq.log.length
             });
             if (xq.history.length > 300) xq.history.shift();
         }
 
-        function xqSig() {
-            return xq.turn + xq.board.map(row => row.map(p => (p ? p.color[0] + p.k : '.')).join('')).join('/');
+        function xqSigOf(b, turn) {
+            return turn + b.map(row => row.map(p => (p ? p.color[0] + p.k : '.')).join('')).join('/');
         }
+        function xqSig() { return xqSigOf(xq.board, xq.turn); }
 
         // 真的走一步，並處理音效、搞笑字、將軍和勝負
         function xqDoMove(m) {
@@ -2788,7 +2791,21 @@
             xq.turn = opp;
             const sig = xqSig();
             xq.seen[sig] = (xq.seen[sig] || 0) + 1;
-            if (xq.seen[sig] >= 3) { xqGameOver(null, '同樣的棋盤出現三次了，算和棋！'); return { check, over: true }; }
+            xq.log.push({ sig, check, mover: mover.color });
+            if (xq.seen[sig] >= 3) {
+                // 重複局面：只有一方一直將軍（長將）就判那一方輸，否則和棋
+                const first = xq.log.findIndex(e => e.sig === sig);
+                const cycle = xq.log.slice(first + 1);
+                const always = col => { const mv = cycle.filter(e => e.mover === col); return mv.length > 0 && mv.every(e => e.check); };
+                const r = always('red'), k = always('black');
+                if (r !== k) {
+                    const bad = r ? 'red' : 'black';
+                    xqGameOver(xqOther(bad), `${bad === 'red' ? '紅隊' : '黑隊'}一直將軍、一直重複（長將），照規則要換步，不換就算輸！`);
+                } else {
+                    xqGameOver(null, '同樣的棋盤出現三次了，兩邊都不肯換步，算和棋！');
+                }
+                return { check, over: true };
+            }
             if (xq.quiet >= 120) { xqGameOver(null, '已經 60 回合沒有人吃子了，算和棋！'); return { check, over: true }; }
             if (byAI && !said && Math.random() < 0.4) setDialogue(pickRandom(XQ_LINES.aiMove), '🤔');
 
@@ -2902,7 +2919,7 @@
             if (xq.over || xq.thinking || !xq.history.length) return;
             const snap = xq.history.pop();
             xq.board = snap.board; xq.turn = snap.turn; xq.last = snap.last;
-            xq.dead = snap.dead; xq.seen = snap.seen; xq.quiet = snap.quiet;
+            xq.dead = snap.dead; xq.seen = snap.seen; xq.quiet = snap.quiet; xq.log.length = snap.logLen;
             xq.sel = null; xq.moves = []; xq.mind = null; xq.promise = null; xq.hint = null;
             SoundFX.playSilly();
             setDialogue(pickRandom(COMEDY_LINES.undoUsed), '😒');
